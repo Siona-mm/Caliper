@@ -1,0 +1,75 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+*.local
+
+# Logs
+*.log
+logs/
+
+# Python / ML pipeline
+ml_pipeline/env/
+ml_pipeline/.venv/
+ml_pipeline/venv/
+ml_pipeline/__pycache__/
+ml_pipeline/**/__pycache__/
+ml_pipeline/*.pyc
+ml_pipeline/**/*.pyc
+ml_pipeline/.pytest_cache/
+ml_pipeline/.ipynb_checkpoints/
+ml_pipeline/**/*.ipynb_checkpoints/
+
+# Keep data folders, ignore local datasets and model outputs
+ml_pipeline/data/raw/*
+ml_pipeline/data/processed/*
+ml_pipeline/data/exports/*
+!ml_pipeline/data/raw/.gitkeep
+!ml_pipeline/data/processed/.gitkeep
+!ml_pipeline/data/exports/.gitkeep
+*.csv
+*.tsv
+*.xls
+*.xlsx
+*.parquet
+*.pkl
+*.pickle
+*.joblib
+*.model
+
+# Java / Spring Boot
+backend/target/
+backend/.mvn/wrapper/maven-wrapper.jar
+backend/*.jar
+backend/*.war
+backend/hs_err_pid*
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/build/
+frontend/coverage/
+frontend/.vite/
+frontend/.turbo/
+frontend/.next/
+frontend/.env.local
+frontend/.env.*.local
+
+# Database / local runtime
+postgres-data/
+database/.tmp/
+*.sqlite
+*.db
+
+# Build caches
+.cache/
+.tmp/
+tmp/
