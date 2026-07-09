@@ -189,6 +189,7 @@ def build_macro_adjusted_predictions(
 
     return adjusted
 
+
 def add_scenario_probabilities(predictions: pd.DataFrame) -> pd.DataFrame:
     scenario_df = predictions.copy()
 
@@ -208,6 +209,41 @@ def add_scenario_probabilities(predictions: pd.DataFrame) -> pd.DataFrame:
 
     return scenario_df
 
+
+def build_scenario_summary(predictions: pd.DataFrame) -> pd.DataFrame:
+    rows = []
+
+    scenario_columns = {
+        "current_macro": "macro_adjusted_default_probability",
+        "baseline": "baseline_default_probability",
+        "recovery": "recovery_default_probability",
+        "mild_stress": "mild_stress_default_probability",
+        "severe_stress": "severe_stress_default_probability",
+    }
+
+    for scenario_name, probability_col in scenario_columns.items():
+        bands = predictions[probability_col].apply(assign_risk_band)
+        recommendations = bands.apply(assign_recommendation)
+
+        rows.append(
+            {
+                "scenario": scenario_name,
+                "avg_default_probability": predictions[probability_col].mean(),
+                "min_default_probability": predictions[probability_col].min(),
+                "max_default_probability": predictions[probability_col].max(),
+                "low_count": int((bands == "Low").sum()),
+                "medium_count": int((bands == "Medium").sum()),
+                "high_count": int((bands == "High").sum()),
+                "critical_count": int((bands == "Critical").sum()),
+                "approve_count": int((recommendations == "Approve").sum()),
+                "review_count": int((recommendations == "Review").sum()),
+                "reject_count": int((recommendations == "Reject").sum()),
+            }
+        )
+
+    return pd.DataFrame(rows)
+
+
 def main() -> None:
     ml_root = Path(__file__).resolve().parent
     raw_macro_dir = ml_root / "data" / "raw" / "fred_macro"
@@ -216,6 +252,7 @@ def main() -> None:
 
     customer_predictions_path = exports_dir / "customer_risk_predictions.csv"
     macro_snapshot_path = processed_dir / "latest_macro_snapshot.csv"
+    scenario_summary_path = processed_dir / "scenario_summary.csv"
     macro_predictions_path = exports_dir / "macro_adjusted_risk_predictions.csv"
 
     processed_dir.mkdir(parents=True, exist_ok=True)
@@ -224,17 +261,21 @@ def main() -> None:
     customer_predictions = pd.read_csv(customer_predictions_path)
     macro_snapshot = build_macro_snapshot(raw_macro_dir)
     macro_adjusted_predictions = build_macro_adjusted_predictions(
-    customer_predictions,
-    macro_snapshot,
+        customer_predictions,
+        macro_snapshot,
     )
     macro_adjusted_predictions = add_scenario_probabilities(macro_adjusted_predictions)
+    scenario_summary = build_scenario_summary(macro_adjusted_predictions)
 
     macro_snapshot.to_csv(macro_snapshot_path, index=False)
+    scenario_summary.to_csv(scenario_summary_path, index=False)
     macro_adjusted_predictions.to_csv(macro_predictions_path, index=False)
 
     print("Macro adjustment complete.")
     print(macro_snapshot)
+    print(scenario_summary)
     print("Wrote:", macro_snapshot_path)
+    print("Wrote:", scenario_summary_path)
     print("Wrote:", macro_predictions_path)
 
 

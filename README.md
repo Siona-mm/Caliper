@@ -88,6 +88,7 @@ Expected generated outputs:
 data/processed/model_metrics.csv
 data/processed/feature_importance.csv
 data/processed/latest_macro_snapshot.csv
+data/processed/scenario_summary.csv
 data/exports/customer_risk_predictions.csv
 data/exports/macro_adjusted_risk_predictions.csv
 ```
