@@ -1,3 +1,1 @@
--- Initial schema placeholder for Caliper / ASTRAE risk intelligence.
--- Add customers, credit_features, risk_predictions, macro_indicators,
--- country_macro_scores, scenario_runs, and model_metrics tables here.
+-- Initial schema placeholder for Caliper.

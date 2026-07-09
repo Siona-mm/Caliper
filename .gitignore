@@ -28,7 +28,7 @@ ml_pipeline/.pytest_cache/
 ml_pipeline/.ipynb_checkpoints/
 ml_pipeline/**/*.ipynb_checkpoints/
 
-# Keep data folders, ignore local datasets and model outputs
+# Keep data folders, ignore local datasets and generated outputs
 ml_pipeline/data/raw/*
 ml_pipeline/data/processed/*
 ml_pipeline/data/exports/*

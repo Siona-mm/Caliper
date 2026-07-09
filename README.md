@@ -5,22 +5,41 @@ Macro-adjusted credit risk intelligence platform.
 ## Structure
 
 ```text
-backend/       Spring Boot API for customers, macro indicators, scenarios, and model metrics
+backend/       Spring Boot API
 frontend/      React dashboard UI
-ml_pipeline/   Python training, scoring, and export pipeline
-database/      SQL migrations and database notes
-docs/          Project documentation and reports
-scripts/       Local utility scripts
+ml_pipeline/   Python data exploration and model training
+database/      SQL migrations
+docs/          Project notes and reports
+scripts/       Utility scripts
 ```
 
-## Local ML Setup
+## ML Setup
 
 ```bash
 cd ml_pipeline
-python3 -m venv env
-source env/bin/activate
-pip install -r requirements.txt
+python3 -m venv ~/.venvs/caliper
+source ~/.venvs/caliper/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
 ```
 
-Local datasets and exported model artifacts are intentionally ignored by Git.
-Keep placeholder `.gitkeep` files so the data folders remain visible.
+Local datasets and generated model outputs are ignored by Git.
+
+## Download The UCI Dataset
+
+Run this from the repo root:
+
+```bash
+cd ml_pipeline
+source ~/.venvs/caliper/bin/activate
+python download_datasets.py
+ls -lh data/raw/
+```
+
+Expected local output:
+
+```text
+data/raw/uci_credit_default.csv
+```
+
+The CSV is ignored by Git and should not be committed.
