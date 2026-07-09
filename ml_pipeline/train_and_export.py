@@ -1,0 +1,239 @@
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import GradientBoostingClassifier
+from sklearn.metrics import (
+    accuracy_score,
+    average_precision_score,
+    f1_score,
+    precision_score,
+    recall_score,
+    roc_auc_score,
+)
+from sklearn.model_selection import train_test_split
+
+RANDOM_STATE = 42
+TARGET = "default_next_month"
+CHOSEN_THRESHOLD = 0.25
+
+
+def load_data(path: Path) -> pd.DataFrame:
+    return pd.read_csv(path)
+
+
+def rename_columns(df: pd.DataFrame) -> pd.DataFrame:
+    column_map = {
+        "X1": "limit_bal",
+        "X2": "sex",
+        "X3": "education",
+        "X4": "marriage",
+        "X5": "age",
+        "X6": "pay_0",
+        "X7": "pay_2",
+        "X8": "pay_3",
+        "X9": "pay_4",
+        "X10": "pay_5",
+        "X11": "pay_6",
+        "X12": "bill_amt1",
+        "X13": "bill_amt2",
+        "X14": "bill_amt3",
+        "X15": "bill_amt4",
+        "X16": "bill_amt5",
+        "X17": "bill_amt6",
+        "X18": "pay_amt1",
+        "X19": "pay_amt2",
+        "X20": "pay_amt3",
+        "X21": "pay_amt4",
+        "X22": "pay_amt5",
+        "X23": "pay_amt6",
+    }
+
+    df = df.rename(columns=column_map).copy()
+
+    if TARGET not in df.columns:
+        for candidate in ["Y", "default.payment.next.month", "default payment next month"]:
+            if candidate in df.columns:
+                df = df.rename(columns={candidate: TARGET})
+                break
+
+    return df
+
+
+def add_features(df: pd.DataFrame) -> pd.DataFrame:
+    pay_status_cols = ["pay_0", "pay_2", "pay_3", "pay_4", "pay_5", "pay_6"]
+    bill_cols = ["bill_amt1", "bill_amt2", "bill_amt3", "bill_amt4", "bill_amt5", "bill_amt6"]
+    payment_cols = ["pay_amt1", "pay_amt2", "pay_amt3", "pay_amt4", "pay_amt5", "pay_amt6"]
+
+    model_df = df.copy()
+
+    model_df["max_repayment_delay"] = model_df[pay_status_cols].max(axis=1)
+    model_df["months_with_delay"] = (model_df[pay_status_cols] > 0).sum(axis=1)
+    model_df["months_with_severe_delay"] = (model_df[pay_status_cols] >= 2).sum(axis=1)
+    model_df["has_any_delay"] = (model_df[pay_status_cols] > 0).any(axis=1).astype(int)
+    model_df["has_severe_delay"] = (model_df[pay_status_cols] >= 2).any(axis=1).astype(int)
+    model_df["avg_repayment_status"] = model_df[pay_status_cols].mean(axis=1)
+    model_df["recent_repayment_status"] = model_df[["pay_0", "pay_2", "pay_3"]].mean(axis=1)
+
+    model_df["avg_bill_amount"] = model_df[bill_cols].mean(axis=1)
+    model_df["total_bill_amount"] = model_df[bill_cols].sum(axis=1)
+    model_df["std_bill_amount"] = model_df[bill_cols].std(axis=1)
+    model_df["bill_trend"] = model_df["bill_amt1"] - model_df["bill_amt6"]
+
+    model_df["avg_payment_amount"] = model_df[payment_cols].mean(axis=1)
+    model_df["total_payment_amount"] = model_df[payment_cols].sum(axis=1)
+    model_df["std_payment_amount"] = model_df[payment_cols].std(axis=1)
+    model_df["payment_trend"] = model_df["pay_amt1"] - model_df["pay_amt6"]
+
+    model_df["latest_utilization"] = (
+        model_df["bill_amt1"] / model_df["limit_bal"].replace(0, np.nan)
+    )
+    model_df["avg_utilization"] = (
+        model_df["avg_bill_amount"] / model_df["limit_bal"].replace(0, np.nan)
+    )
+    model_df["payment_to_bill_ratio"] = (
+        model_df["total_payment_amount"] / model_df["total_bill_amount"].replace(0, np.nan)
+    )
+    model_df["total_bill_to_limit"] = (
+        model_df["total_bill_amount"] / model_df["limit_bal"].replace(0, np.nan)
+    )
+    model_df["recent_payment_coverage"] = (
+        model_df["pay_amt1"] / model_df["bill_amt1"].replace(0, np.nan)
+    )
+    model_df["age_to_limit"] = model_df["age"] / model_df["limit_bal"].replace(0, np.nan)
+
+    model_df = model_df.replace([np.inf, -np.inf], np.nan).fillna(0)
+
+    return model_df
+
+
+def assign_risk_band(probability: float) -> str:
+    if probability < 0.10:
+        return "Low"
+    if probability < 0.25:
+        return "Medium"
+    if probability < 0.45:
+        return "High"
+    return "Critical"
+
+
+def assign_recommendation(risk_band: str) -> str:
+    if risk_band == "Low":
+        return "Approve"
+    if risk_band in ["Medium", "High"]:
+        return "Review"
+    return "Reject"
+
+
+def main() -> None:
+    ml_root = Path(__file__).resolve().parent
+
+    raw_path = ml_root / "data" / "raw" / "uci_credit_default.csv"
+    processed_dir = ml_root / "data" / "processed"
+    exports_dir = ml_root / "data" / "exports"
+
+    processed_dir.mkdir(parents=True, exist_ok=True)
+    exports_dir.mkdir(parents=True, exist_ok=True)
+
+    df_raw = load_data(raw_path)
+    df = rename_columns(df_raw)
+
+    if TARGET not in df.columns:
+        raise ValueError(f"Missing target column: {TARGET}")
+
+    model_df = add_features(df)
+
+    feature_cols = [column for column in model_df.columns if column != TARGET]
+
+    X = model_df[feature_cols]
+    y = model_df[TARGET].astype(int)
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        X,
+        y,
+        test_size=0.2,
+        random_state=RANDOM_STATE,
+        stratify=y,
+    )
+
+    model = GradientBoostingClassifier(
+        n_estimators=300,
+        learning_rate=0.03,
+        max_depth=3,
+        min_samples_leaf=30,
+        subsample=0.85,
+        random_state=RANDOM_STATE,
+    )
+    model.fit(X_train, y_train)
+
+    test_probabilities = model.predict_proba(X_test)[:, 1]
+    test_predictions = (test_probabilities >= CHOSEN_THRESHOLD).astype(int)
+
+    metrics = {
+        "model": "gradient_boosting_tuned",
+        "threshold": CHOSEN_THRESHOLD,
+        "roc_auc": roc_auc_score(y_test, test_probabilities),
+        "avg_precision": average_precision_score(y_test, test_probabilities),
+        "accuracy": accuracy_score(y_test, test_predictions),
+        "precision": precision_score(y_test, test_predictions, zero_division=0),
+        "recall": recall_score(y_test, test_predictions, zero_division=0),
+        "f1": f1_score(y_test, test_predictions, zero_division=0),
+    }
+
+    metrics_df = pd.DataFrame([metrics])
+    metrics_df.to_csv(processed_dir / "model_metrics.csv", index=False)
+
+    feature_importance_df = (
+        pd.DataFrame(
+            {
+                "feature": feature_cols,
+                "importance": model.feature_importances_,
+            }
+        )
+        .sort_values("importance", ascending=False)
+        .reset_index(drop=True)
+    )
+
+    feature_importance_df.to_csv(
+        processed_dir / "feature_importance.csv",
+        index=False,
+    )
+
+    all_probabilities = model.predict_proba(X)[:, 1]
+    all_predictions = (all_probabilities >= CHOSEN_THRESHOLD).astype(int)
+
+    predictions_df = df[
+        [
+            "limit_bal",
+            "sex",
+            "education",
+            "marriage",
+            "age",
+        ]
+    ].copy()
+
+    predictions_df.insert(0, "customer_id", np.arange(1, len(predictions_df) + 1))
+    predictions_df["actual_default_next_month"] = y.values
+    predictions_df["base_default_probability"] = all_probabilities
+    predictions_df["predicted_default"] = all_predictions
+
+    predictions_df["risk_band"] = predictions_df["base_default_probability"].apply(
+        assign_risk_band
+    )
+    predictions_df["decision_recommendation"] = predictions_df["risk_band"].apply(
+        assign_recommendation
+    )
+
+    predictions_df.to_csv(
+        exports_dir / "customer_risk_predictions.csv",
+        index=False,
+    )
+
+    print("Training complete.")
+    print("Wrote:", processed_dir / "model_metrics.csv")
+    print("Wrote:", processed_dir / "feature_importance.csv")
+    print("Wrote:", exports_dir / "customer_risk_predictions.csv")
+
+
+if __name__ == "__main__":
+    main()
