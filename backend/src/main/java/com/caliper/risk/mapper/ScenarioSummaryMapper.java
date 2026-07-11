@@ -3,6 +3,9 @@ package com.caliper.risk.mapper;
 import com.caliper.risk.dto.response.ScenarioSummaryResponse;
 import com.caliper.risk.model.ScenarioSummary;
 
+import org.springframework.stereotype.Component;
+
+@Component
 public class ScenarioSummaryMapper {
 
     public ScenarioSummaryResponse toResponse(ScenarioSummary summary) {
