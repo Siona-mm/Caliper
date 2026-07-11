@@ -1,0 +1,19 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: caliper-risk-backend
+
+caliper:
+  data:
+    scenario-summary-path: ../ml_pipeline/data/processed/scenario_summary.csv
+    macro-snapshot-path: ../ml_pipeline/data/processed/latest_macro_snapshot.csv
+    risk-predictions-path: ../ml_pipeline/data/exports/macro_adjusted_risk_predictions.csv
+    model-metrics-path: ../ml_pipeline/data/processed/model_metrics.csv
+    feature-importance-path: ../ml_pipeline/data/processed/feature_importance.csv
+
+logging:
+  level:
+    root: INFO
+    com.caliper.risk: DEBUG
