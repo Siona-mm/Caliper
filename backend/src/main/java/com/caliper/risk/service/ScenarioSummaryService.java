@@ -1,6 +1,6 @@
-package com.astrae.risk.service;
+package com.caliper.risk.service;
 
-import com.astrae.risk.dto.response.ScenarioSummaryResponse;
+import com.caliper.risk.dto.response.ScenarioSummaryResponse;
 
 import java.util.List;
 

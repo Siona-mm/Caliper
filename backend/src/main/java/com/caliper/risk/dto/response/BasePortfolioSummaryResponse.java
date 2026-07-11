@@ -1,4 +1,4 @@
-package com.astrae.risk.dto.response;
+package com.caliper.risk.dto.response;
 
 public class BasePortfolioSummaryResponse {
 

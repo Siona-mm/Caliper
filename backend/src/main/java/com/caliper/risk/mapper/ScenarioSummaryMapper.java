@@ -1,7 +1,7 @@
-package com.astrae.risk.mapper;
+package com.caliper.risk.mapper;
 
-import com.astrae.risk.dto.response.ScenarioSummaryResponse;
-import com.astrae.risk.model.ScenarioSummary;
+import com.caliper.risk.dto.response.ScenarioSummaryResponse;
+import com.caliper.risk.model.ScenarioSummary;
 
 public class ScenarioSummaryMapper {
 

@@ -1,4 +1,4 @@
-package com.astrae.risk.model;
+package com.caliper.risk.model;
 
 public class ScenarioSummary {
 

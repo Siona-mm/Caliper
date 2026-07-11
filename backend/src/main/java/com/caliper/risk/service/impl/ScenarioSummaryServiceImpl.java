@@ -1,10 +1,10 @@
-package com.astrae.risk.service.impl;
+package com.caliper.risk.service.impl;
 
-import com.astrae.risk.dto.response.ScenarioSummaryResponse;
-import com.astrae.risk.mapper.ScenarioSummaryMapper;
-import com.astrae.risk.repository.CsvScenarioSummaryRepository;
-import com.astrae.risk.repository.ScenarioSummaryRepository;
-import com.astrae.risk.service.ScenarioSummaryService;
+import com.caliper.risk.dto.response.ScenarioSummaryResponse;
+import com.caliper.risk.mapper.ScenarioSummaryMapper;
+import com.caliper.risk.repository.CsvScenarioSummaryRepository;
+import com.caliper.risk.repository.ScenarioSummaryRepository;
+import com.caliper.risk.service.ScenarioSummaryService;
 
 import java.util.List;
 

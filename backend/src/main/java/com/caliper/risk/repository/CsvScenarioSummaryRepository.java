@@ -1,6 +1,6 @@
-package com.astrae.risk.repository;
+package com.caliper.risk.repository;
 
-import com.astrae.risk.model.ScenarioSummary;
+import com.caliper.risk.model.ScenarioSummary;
 
 import java.io.IOException;
 import java.nio.file.Files;

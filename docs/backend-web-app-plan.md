@@ -11,7 +11,7 @@ The Spring Boot backend will expose the ML pipeline outputs through clean REST e
 ## Backend MVC Structure
 
 ```text
-backend/src/main/java/com/astrae/risk/
+backend/src/main/java/com/caliper/risk/
   config/        Spring configuration, CORS, CSV paths, application properties
   controller/    REST endpoints
   dto/           API data shapes
