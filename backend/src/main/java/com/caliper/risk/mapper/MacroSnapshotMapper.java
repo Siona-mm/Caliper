@@ -1,0 +1,24 @@
+package com.caliper.risk.mapper;
+
+import com.caliper.risk.dto.response.MacroSnapshotResponse;
+import com.caliper.risk.model.MacroSnapshot;
+
+import org.springframework.stereotype.Component;
+
+@Component
+public class MacroSnapshotMapper {
+
+    public MacroSnapshotResponse toResponse(MacroSnapshot snapshot) {
+        return new MacroSnapshotResponse(
+                snapshot.getSnapshotDate(),
+                snapshot.getUnemploymentRate(),
+                snapshot.getGdpGrowthYoy(),
+                snapshot.getInflationYoy(),
+                snapshot.getFedFundsRate(),
+                snapshot.getYieldCurve10y2y(),
+                snapshot.getMacroScore(),
+                snapshot.getMacroRegime(),
+                snapshot.getMacroMultiplier()
+        );
+    }
+}

@@ -2,6 +2,8 @@ package com.caliper.risk.repository;
 
 import com.caliper.risk.model.ScenarioSummary;
 
+import org.springframework.stereotype.Repository;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -10,6 +12,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+@Repository
 public class CsvScenarioSummaryRepository implements ScenarioSummaryRepository {
 
     private final Path scenarioSummaryPath;
