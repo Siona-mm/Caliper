@@ -7,4 +7,8 @@ import java.util.List;
 public interface CustomerRiskPredictionService {
 
     List<CustomerRiskPredictionResponse> findTopRiskCustomers(int limit);
+
+    List<CustomerRiskPredictionResponse> findByRiskBand(String riskBand, int limit);
+
+    CustomerRiskPredictionResponse findByCustomerId(int customerId);
 }
