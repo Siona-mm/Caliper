@@ -4,6 +4,8 @@ import com.caliper.risk.model.CustomerRiskPrediction;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.List;
 
 @Repository
@@ -43,26 +45,7 @@ public class CustomerRiskPredictionRepository {
 
         return jdbcTemplate.query(
                 sql,
-                (resultSet, rowNumber) -> new CustomerRiskPrediction(
-                        resultSet.getInt("customer_id"),
-                        resultSet.getDouble("limit_bal"),
-                        resultSet.getInt("age"),
-                        resultSet.getInt("actual_default_next_month"),
-                        resultSet.getDouble("base_default_probability"),
-                        resultSet.getString("risk_band"),
-                        resultSet.getString("decision_recommendation"),
-                        resultSet.getString("macro_regime"),
-                        resultSet.getDouble("macro_score"),
-                        resultSet.getDouble("macro_multiplier"),
-                        resultSet.getDouble("macro_adjusted_default_probability"),
-                        resultSet.getDouble("macro_pd_change"),
-                        resultSet.getString("macro_adjusted_risk_band"),
-                        resultSet.getString("macro_adjusted_recommendation"),
-                        resultSet.getDouble("baseline_default_probability"),
-                        resultSet.getDouble("recovery_default_probability"),
-                        resultSet.getDouble("mild_stress_default_probability"),
-                        resultSet.getDouble("severe_stress_default_probability")
-                ),
+                this::toCustomerRiskPrediction,
                 limit
         );
     }
@@ -96,26 +79,7 @@ public class CustomerRiskPredictionRepository {
 
         return jdbcTemplate.query(
                 sql,
-                (resultSet, rowNumber) -> new CustomerRiskPrediction(
-                        resultSet.getInt("customer_id"),
-                        resultSet.getDouble("limit_bal"),
-                        resultSet.getInt("age"),
-                        resultSet.getInt("actual_default_next_month"),
-                        resultSet.getDouble("base_default_probability"),
-                        resultSet.getString("risk_band"),
-                        resultSet.getString("decision_recommendation"),
-                        resultSet.getString("macro_regime"),
-                        resultSet.getDouble("macro_score"),
-                        resultSet.getDouble("macro_multiplier"),
-                        resultSet.getDouble("macro_adjusted_default_probability"),
-                        resultSet.getDouble("macro_pd_change"),
-                        resultSet.getString("macro_adjusted_risk_band"),
-                        resultSet.getString("macro_adjusted_recommendation"),
-                        resultSet.getDouble("baseline_default_probability"),
-                        resultSet.getDouble("recovery_default_probability"),
-                        resultSet.getDouble("mild_stress_default_probability"),
-                        resultSet.getDouble("severe_stress_default_probability")
-                ),
+                this::toCustomerRiskPrediction,
                 riskBand,
                 limit
         );
@@ -148,29 +112,34 @@ public class CustomerRiskPredictionRepository {
 
         List<CustomerRiskPrediction> predictions = jdbcTemplate.query(
                 sql,
-                (resultSet, rowNumber) -> new CustomerRiskPrediction(
-                        resultSet.getInt("customer_id"),
-                        resultSet.getDouble("limit_bal"),
-                        resultSet.getInt("age"),
-                        resultSet.getInt("actual_default_next_month"),
-                        resultSet.getDouble("base_default_probability"),
-                        resultSet.getString("risk_band"),
-                        resultSet.getString("decision_recommendation"),
-                        resultSet.getString("macro_regime"),
-                        resultSet.getDouble("macro_score"),
-                        resultSet.getDouble("macro_multiplier"),
-                        resultSet.getDouble("macro_adjusted_default_probability"),
-                        resultSet.getDouble("macro_pd_change"),
-                        resultSet.getString("macro_adjusted_risk_band"),
-                        resultSet.getString("macro_adjusted_recommendation"),
-                        resultSet.getDouble("baseline_default_probability"),
-                        resultSet.getDouble("recovery_default_probability"),
-                        resultSet.getDouble("mild_stress_default_probability"),
-                        resultSet.getDouble("severe_stress_default_probability")
-                ),
+                this::toCustomerRiskPrediction,
                 customerId
         );
 
         return predictions.isEmpty() ? null : predictions.get(0);
+    }
+
+    //helper method
+    private CustomerRiskPrediction toCustomerRiskPrediction(ResultSet resultSet, int rowNumber) throws SQLException {
+        return new CustomerRiskPrediction(
+                resultSet.getInt("customer_id"),
+                resultSet.getDouble("limit_bal"),
+                resultSet.getInt("age"),
+                resultSet.getInt("actual_default_next_month"),
+                resultSet.getDouble("base_default_probability"),
+                resultSet.getString("risk_band"),
+                resultSet.getString("decision_recommendation"),
+                resultSet.getString("macro_regime"),
+                resultSet.getDouble("macro_score"),
+                resultSet.getDouble("macro_multiplier"),
+                resultSet.getDouble("macro_adjusted_default_probability"),
+                resultSet.getDouble("macro_pd_change"),
+                resultSet.getString("macro_adjusted_risk_band"),
+                resultSet.getString("macro_adjusted_recommendation"),
+                resultSet.getDouble("baseline_default_probability"),
+                resultSet.getDouble("recovery_default_probability"),
+                resultSet.getDouble("mild_stress_default_probability"),
+                resultSet.getDouble("severe_stress_default_probability")
+        );
     }
 }
