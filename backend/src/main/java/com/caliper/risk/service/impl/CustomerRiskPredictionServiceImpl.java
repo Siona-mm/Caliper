@@ -29,4 +29,19 @@ public class CustomerRiskPredictionServiceImpl implements CustomerRiskPrediction
                 .map(customerRiskPredictionMapper::toResponse)
                 .toList();
     }
+
+    @Override
+    public CustomerRiskPredictionResponse findByCustomerId(int customerId) {
+        return customerRiskPredictionMapper.toResponse(
+                customerRiskPredictionRepository.findByCustomerId(customerId)
+        );
+    }
+
+    @Override
+    public List<CustomerRiskPredictionResponse> findByRiskBand(String riskBand, int limit) {
+        return customerRiskPredictionRepository.findByRiskBand(riskBand, limit)
+                .stream()
+                .map(customerRiskPredictionMapper::toResponse)
+                .toList();
+    }
 }
