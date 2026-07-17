@@ -72,7 +72,7 @@ public class CustomerRiskPredictionRepository {
                     mild_stress_default_probability,
                     severe_stress_default_probability
                 from analytics.fact_customer_risk_prediction
-                where risk_band = ?
+                where macro_adjusted_risk_band = ?
                 order by macro_adjusted_default_probability desc
                 limit ?
                 """;
@@ -119,7 +119,6 @@ public class CustomerRiskPredictionRepository {
         return predictions.isEmpty() ? null : predictions.get(0);
     }
 
-    //helper method
     private CustomerRiskPrediction toCustomerRiskPrediction(ResultSet resultSet, int rowNumber) throws SQLException {
         return new CustomerRiskPrediction(
                 resultSet.getInt("customer_id"),
