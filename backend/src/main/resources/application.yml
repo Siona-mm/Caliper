@@ -4,6 +4,11 @@ server:
 spring:
   application:
     name: caliper-risk-backend
+  datasource:
+    url: ${CALIPER_DB_URL:jdbc:postgresql://localhost:5432/caliper}
+    username: ${CALIPER_DB_USERNAME:postgres}
+    password: ${CALIPER_DB_PASSWORD:admin}
+    driver-class-name: org.postgresql.Driver
 
 caliper:
   data:
