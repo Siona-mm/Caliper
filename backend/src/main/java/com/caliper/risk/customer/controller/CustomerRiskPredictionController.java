@@ -1,0 +1,44 @@
+package com.caliper.risk.customer.controller;
+
+import com.caliper.risk.customer.dto.CustomerRiskPredictionResponse;
+import com.caliper.risk.customer.service.CustomerRiskPredictionService;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+public class CustomerRiskPredictionController {
+
+    private final CustomerRiskPredictionService customerRiskPredictionService;
+
+    public CustomerRiskPredictionController(
+            CustomerRiskPredictionService customerRiskPredictionService
+    ) {
+        this.customerRiskPredictionService = customerRiskPredictionService;
+    }
+
+    @GetMapping("/api/risk/customers/high-risk")
+    public List<CustomerRiskPredictionResponse> findTopRiskCustomers(
+            @RequestParam(defaultValue = "25") int limit
+    ) {
+        return customerRiskPredictionService.findTopRiskCustomers(limit);
+    }
+
+    @GetMapping("/api/risk/customers/{customerId}")
+    public CustomerRiskPredictionResponse findByCustomerId(
+            @PathVariable int customerId
+    ) {
+        return customerRiskPredictionService.findByCustomerId(customerId);
+    }
+
+    @GetMapping("/api/risk/customers/by-risk-band")
+    public List<CustomerRiskPredictionResponse> findByRiskBand(
+            @RequestParam String riskBand,
+            @RequestParam(defaultValue = "25") int limit
+    ) {
+        return customerRiskPredictionService.findByRiskBand(riskBand, limit);
+    }
+}
