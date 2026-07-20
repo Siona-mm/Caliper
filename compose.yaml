@@ -1,0 +1,10 @@
+name: caliper
+
+services:
+  ml-pipeline:
+    build:
+      context: ./ml_pipeline
+      dockerfile: Dockerfile
+    image: caliper-ml:dev
+    volumes:
+      - ./ml_pipeline/data:/app/data
