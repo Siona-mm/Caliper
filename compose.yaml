@@ -8,3 +8,17 @@ services:
     image: caliper-ml:dev
     volumes:
       - ./ml_pipeline/data:/app/data
+  database:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: caliper
+      POSTGRES_USER: caliper
+      POSTGRES_PASSWORD: admin
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - caliper-postgres-data:/var/lib/postgresql
+      - ./database/migrations:/docker-entrypoint-initdb.d:ro
+
+volumes:
+  caliper-postgres-data:
