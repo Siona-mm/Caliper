@@ -6,6 +6,12 @@ services:
       context: ./ml_pipeline
       dockerfile: Dockerfile
     image: caliper-ml:dev
+    environment:
+      CALIPER_DB_HOST: database
+      CALIPER_DB_PORT: "5432"
+      CALIPER_DB_NAME: caliper
+      CALIPER_DB_USER: caliper
+      CALIPER_DB_PASSWORD: admin
     volumes:
       - ./ml_pipeline/data:/app/data
   database:
