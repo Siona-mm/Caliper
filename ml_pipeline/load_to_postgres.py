@@ -260,6 +260,114 @@ def verify_expected_csv_rows(file_name: str, actual_rows: int, expected_rows: in
             f"{file_name} CSV row-count mismatch: expected {expected_rows}, found {actual_rows}"
         )
 
+
+#qikjo metode e riperdorshme qe mi bo different database level checks (me sql queries dmth)
+def run_quality_check(connection, check_name: str, sql: str) -> None:
+    with connection.cursor() as cursor:
+        cursor.execute(sql)
+        result = cursor.fetchone()
+    
+    failed_rows = int(result[0])
+
+    if failed_rows > 0:
+        raise RuntimeError(
+            f"Data quality check failed: {check_name}. Failed rows {failed_rows}"
+        )
+
+    print("Data quality check passed:", check_name)
+
+#qiky funksioni final ky i bojna krejt checkat e nevojshem\
+#Cfare checks mvyjne mu prsh?
+# 2. Null checks
+# 3. Range checks
+# 4. Category checks
+# 5. Uniqueness checks
+# 6. Cross-table consistency checks
+# 7. Business logic checks
+# 8. Summary consistency checks
+def run_data_quality_checks(connection) -> None:
+    run_quality_check(
+        connection,
+        "Scenario summary required fields are not null",
+        """
+        select count(*)
+        from analytics.fact_macro_scenario_summary
+        where scenario is null
+           or avg_default_probability is null
+           or min_default_probability is null
+           or max_default_probability is null
+           or low_count is null
+           or medium_count is null
+           or high_count is null
+           or critical_count is null
+           or approve_count is null
+           or review_count is null
+           or reject_count is null
+        """,
+    )
+
+    run_quality_check(
+        connection,
+        "Macro snapshot required fields are not null",
+        """
+        select count(*)
+        from analytics.fact_macro_snapshot
+        where snapshot_date is null
+           or unemployment_rate is null
+           or gdp_growth_yoy is null
+           or inflation_yoy is null
+           or fed_funds_rate is null
+           or yield_curve_10y2y is null
+           or macro_score is null
+           or macro_regime is null
+           or macro_multiplier is null
+        """,
+    )
+
+    run_quality_check(
+        connection,
+        "Customer risk predictions required fields are not null",
+        """
+        select count(*)
+        from analytics.fact_customer_risk_prediction
+        where customer_id is null
+           or limit_bal is null
+           or sex is null
+           or education is null
+           or marriage is null
+           or age is null
+           or actual_default_next_month is null
+           or base_default_probability is null
+           or predicted_default is null
+           or risk_band is null
+           or decision_recommendation is null
+           or macro_snapshot_date is null
+           or macro_regime is null
+           or macro_score is null
+           or macro_multiplier is null
+           or macro_adjusted_default_probability is null
+           or macro_pd_change is null
+           or macro_adjusted_risk_band is null
+           or macro_adjusted_recommendation is null
+           or baseline_default_probability is null
+           or baseline_pd_change is null
+           or baseline_risk_band is null
+           or recovery_default_probability is null
+           or recovery_pd_change is null
+           or recovery_risk_band is null
+           or mild_stress_default_probability is null
+           or mild_stress_pd_change is null
+           or mild_stress_risk_band is null
+           or severe_stress_default_probability is null
+           or severe_stress_pd_change is null
+           or severe_stress_risk_band is null
+        """,
+    )
+
+
+
+
+
 def main():
     expected_scenario_rows = validate_csv(
         SCENARIO_SUMMARY_PATH,
@@ -352,7 +460,7 @@ def main():
     finally:
         connection.close()
 
-        
+
 
 if __name__ == "__main__":
     main()
