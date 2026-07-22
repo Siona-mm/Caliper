@@ -10,6 +10,16 @@ SCENARIO_SUMMARY_PATH = (
     ML_ROOT / "data" / "processed" / "scenario_summary.csv"
 )
 
+MACRO_SNAPSHOT_PATH = (
+    ML_ROOT / "data" / "processed" / "latest_macro_snapshot.csv"
+)
+
+RISK_PREDICTIONS_PATH = (
+    ML_ROOT / "data" / "exports" / "macro_adjusted_risk_predictions.csv"
+)
+
+
+
 EXPECTED_SCENARIO_COLUMNS = [
     "scenario",
     "avg_default_probability",
@@ -23,6 +33,53 @@ EXPECTED_SCENARIO_COLUMNS = [
     "review_count",
     "reject_count",
 ]
+
+EXPECTED_MACRO_SNAPSHOT_COLUMNS = [
+    "snapshot_date",
+    "unemployment_rate",
+    "gdp_growth_yoy",
+    "inflation_yoy",
+    "fed_funds_rate",
+    "yield_curve_10y2y",
+    "macro_score",
+    "macro_regime",
+    "macro_multiplier",
+]
+
+EXPECTED_RISK_PREDICTION_COLUMNS = [
+    "customer_id",
+    "limit_bal",
+    "sex",
+    "education",
+    "marriage",
+    "age",
+    "actual_default_next_month",
+    "base_default_probability",
+    "predicted_default",
+    "risk_band",
+    "decision_recommendation",
+    "macro_snapshot_date",
+    "macro_regime",
+    "macro_score",
+    "macro_multiplier",
+    "macro_adjusted_default_probability",
+    "macro_pd_change",
+    "macro_adjusted_risk_band",
+    "macro_adjusted_recommendation",
+    "baseline_default_probability",
+    "baseline_pd_change",
+    "baseline_risk_band",
+    "recovery_default_probability",
+    "recovery_pd_change",
+    "recovery_risk_band",
+    "mild_stress_default_probability",
+    "mild_stress_pd_change",
+    "mild_stress_risk_band",
+    "severe_stress_default_probability",
+    "severe_stress_pd_change",
+    "severe_stress_risk_band",
+]
+
 
 def validate_csv(path: Path, expected_columns: list[str]) -> int:
     if not path.exists():
@@ -85,6 +142,101 @@ def load_scenario_summary(connection, path: Path) -> int:
         result = cursor.fetchone()
         return int(result[0])
 
+
+def load_macro_snapshot(connection, path: Path) -> int:
+    copy_sql = """
+        copy analytics.fact_macro_snapshot (
+            snapshot_date,
+            unemployment_rate,
+            gdp_growth_yoy,
+            inflation_yoy,
+            fed_funds_rate,
+            yield_curve_10y2y,
+            macro_score,
+            macro_regime,
+            macro_multiplier
+        )
+        from stdin
+        with (
+            format csv,
+            header true
+        )
+    """
+
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "truncate table analytics.fact_macro_snapshot restart identity"
+        )
+
+        with path.open("r", encoding="utf-8", newline="") as csv_file:
+            cursor.copy_expert(copy_sql, csv_file)
+
+        cursor.execute(
+            "select count(*) from analytics.fact_macro_snapshot"
+        )
+
+        result = cursor.fetchone()
+        return int(result[0])
+
+
+def load_customer_risk_predictions(connection, path: Path) -> int:
+    copy_sql = """
+        copy analytics.fact_customer_risk_prediction (
+            customer_id,
+            limit_bal,
+            sex,
+            education,
+            marriage,
+            age,
+            actual_default_next_month,
+            base_default_probability,
+            predicted_default,
+            risk_band,
+            decision_recommendation,
+            macro_snapshot_date,
+            macro_regime,
+            macro_score,
+            macro_multiplier,
+            macro_adjusted_default_probability,
+            macro_pd_change,
+            macro_adjusted_risk_band,
+            macro_adjusted_recommendation,
+            baseline_default_probability,
+            baseline_pd_change,
+            baseline_risk_band,
+            recovery_default_probability,
+            recovery_pd_change,
+            recovery_risk_band,
+            mild_stress_default_probability,
+            mild_stress_pd_change,
+            mild_stress_risk_band,
+            severe_stress_default_probability,
+            severe_stress_pd_change,
+            severe_stress_risk_band
+        )
+        from stdin
+        with (
+            format csv,
+            header true
+        )
+    """
+
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "truncate table analytics.fact_customer_risk_prediction restart identity"
+        )
+
+        with path.open("r", encoding="utf-8", newline="") as csv_file:
+            cursor.copy_expert(copy_sql, csv_file)
+
+        cursor.execute(
+            "select count(*) from analytics.fact_customer_risk_prediction"
+        )
+
+        result = cursor.fetchone()
+        return int(result[0])
+
+
 def create_connection():
     return psycopg2.connect(
         host=os.getenv("CALIPER_DB_HOST", "localhost"),
@@ -95,30 +247,103 @@ def create_connection():
     )
 
 
+def verify_row_count(table_name: str, expected_rows: int, loaded_rows: int) -> None:
+    if loaded_rows != expected_rows:
+        raise RuntimeError(
+            f"{table_name} row-count mismatch: expected {expected_rows}, loaded {loaded_rows}"
+        )
+
+
+def verify_expected_csv_rows(file_name: str, actual_rows: int, expected_rows: int) -> None:
+    if actual_rows != expected_rows:
+        raise RuntimeError(
+            f"{file_name} CSV row-count mismatch: expected {expected_rows}, found {actual_rows}"
+        )
+
 def main():
-    expected_rows = validate_csv(
+    expected_scenario_rows = validate_csv(
         SCENARIO_SUMMARY_PATH,
         EXPECTED_SCENARIO_COLUMNS,
     )
 
+    expected_snapshot_rows = validate_csv(
+        MACRO_SNAPSHOT_PATH,
+        EXPECTED_MACRO_SNAPSHOT_COLUMNS,
+    )
+
+    expected_prediction_rows = validate_csv(
+        RISK_PREDICTIONS_PATH,
+        EXPECTED_RISK_PREDICTION_COLUMNS,
+    )
+
+    verify_expected_csv_rows(
+        "scenario_summary.csv",
+        expected_scenario_rows,
+        5,
+    )
+
+    verify_expected_csv_rows(
+        "latest_macro_snapshot.csv",
+        expected_snapshot_rows,
+        1,
+    )
+
+    verify_expected_csv_rows(
+        "macro_adjusted_risk_predictions.csv",
+        expected_prediction_rows,
+        30000,
+    )
+
     print("Scenario CSV validated")
-    print("Expected rows:", expected_rows)
+    print("Expected scenario rows:", expected_scenario_rows)
+
+    print("Macro snapshot CSV validated")
+    print("Expected macro snapshot rows:", expected_snapshot_rows)
+
+    print("Risk predictions CSV validated")
+    print("Expected risk prediction rows:", expected_prediction_rows)
 
     connection = create_connection()
 
     try:
-        loaded_rows = load_scenario_summary(
+        loaded_scenario_rows = load_scenario_summary(
             connection,
             SCENARIO_SUMMARY_PATH,
         )
 
-        if loaded_rows != expected_rows:
-            raise RuntimeError(
-                f"Row-count mismatch: expected {expected_rows}, loaded {loaded_rows}"
-            )
+        loaded_snapshot_rows = load_macro_snapshot(
+            connection,
+            MACRO_SNAPSHOT_PATH,
+        )
+
+        loaded_prediction_rows = load_customer_risk_predictions(
+            connection,
+            RISK_PREDICTIONS_PATH,
+        )
+
+        verify_row_count(
+            "analytics.fact_macro_scenario_summary",
+            expected_scenario_rows,
+            loaded_scenario_rows,
+        )
+
+        verify_row_count(
+            "analytics.fact_macro_snapshot",
+            expected_snapshot_rows,
+            loaded_snapshot_rows,
+        )
+
+        verify_row_count(
+            "analytics.fact_customer_risk_prediction",
+            expected_prediction_rows,
+            loaded_prediction_rows,
+        )
 
         connection.commit()
-        print("Scenario rows loaded:", loaded_rows)
+
+        print("Scenario rows loaded:", loaded_scenario_rows)
+        print("Macro snapshot rows loaded:", loaded_snapshot_rows)
+        print("Risk prediction rows loaded:", loaded_prediction_rows)
 
     except Exception:
         connection.rollback()
@@ -126,6 +351,8 @@ def main():
 
     finally:
         connection.close()
+
+        
 
 if __name__ == "__main__":
     main()
