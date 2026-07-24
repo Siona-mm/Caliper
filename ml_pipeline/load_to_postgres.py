@@ -277,10 +277,7 @@ def run_quality_check(connection, check_name: str, sql: str) -> None:
     print("Data quality check passed:", check_name)
 
 #qiky funksioni final ky i bojna krejt checkat e nevojshem\
-#Cfare checks mvyjne mu prsh?
-# 6. Cross-table consistency checks
-# 7. Business logic checks
-# 8. Summary consistency checks
+
 def run_data_quality_checks(connection) -> None:
     run_quality_check(
         connection,
