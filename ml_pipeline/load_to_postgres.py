@@ -410,6 +410,52 @@ def run_data_quality_checks(connection) -> None:
         """,
     )
 
+    run_quality_check(
+        connection,
+        "Scenario summary category check",
+        """
+        select count(*)
+        from analytics.fact_macro_scenario_summary
+        where scenario not in(
+            'current_macro',
+            'baseline',
+            'recovery',
+            'mild_stress',
+            'severe_stress'
+        )
+        """
+    )
+
+    run_quality_check(
+        connection,
+        "Macro snapshot cateory check",
+        """
+        select count(*)
+        from analytics.fact_macro_snapshot
+        where macro_regime not in(
+            'Favorable'
+        )
+        """
+    )
+
+    run_quality_check(
+        connection,
+        "Customer risk predictions contain valid category values",
+        """
+        select count(*)
+        from analytics.fact_customer_risk_prediction
+        where risk_band not in ('Low', 'Medium', 'High', 'Critical')
+        or macro_adjusted_risk_band not in ('Low', 'Medium', 'High', 'Critical')
+        or baseline_risk_band not in ('Low', 'Medium', 'High', 'Critical')
+        or recovery_risk_band not in ('Low', 'Medium', 'High', 'Critical')
+        or mild_stress_risk_band not in ('Low', 'Medium', 'High', 'Critical')
+        or severe_stress_risk_band not in ('Low', 'Medium', 'High', 'Critical')
+        or decision_recommendation not in ('Approve', 'Review', 'Reject')
+        or macro_adjusted_recommendation not in ('Approve', 'Review', 'Reject')
+        or macro_regime not in ('Favorable')
+        """,
+    )
+
 
 
 
