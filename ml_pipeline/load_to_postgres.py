@@ -278,8 +278,6 @@ def run_quality_check(connection, check_name: str, sql: str) -> None:
 
 #qiky funksioni final ky i bojna krejt checkat e nevojshem\
 #Cfare checks mvyjne mu prsh?
-# 4. Category checks
-# 5. Uniqueness checks
 # 6. Cross-table consistency checks
 # 7. Business logic checks
 # 8. Summary consistency checks
@@ -456,8 +454,47 @@ def run_data_quality_checks(connection) -> None:
         """,
     )
 
+    run_quality_check(
+        connection,
+        "Scenario summary scenarios are unique",
+        """
+        select count(*)
+        from (
+            select scenario
+            from analytics.fact_macro_scenario_summary
+            group by scenario
+            having count(*) > 1
+        ) duplicate_scenarios
+        """,
+    )
 
+    run_quality_check(
+        connection,
+        "Macro snapshot dates are unique",
+        """
+        select count(*)
+        from (
+            select snapshot_date
+            from analytics.fact_macro_snapshot
+            group by snapshot_date
+            having count(*) > 1
+        ) duplicate_snapshots
+        """,
+    )
 
+    run_quality_check(
+        connection,
+        "Customer predictions are unique per customer and snapshot date",
+        """
+        select count(*)
+        from (
+            select customer_id, macro_snapshot_date
+            from analytics.fact_customer_risk_prediction
+            group by customer_id, macro_snapshot_date
+            having count(*) > 1
+        ) duplicate_predictions
+        """,
+    )
 
 
 def main():
