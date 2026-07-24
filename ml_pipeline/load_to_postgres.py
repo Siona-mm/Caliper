@@ -278,8 +278,6 @@ def run_quality_check(connection, check_name: str, sql: str) -> None:
 
 #qiky funksioni final ky i bojna krejt checkat e nevojshem\
 #Cfare checks mvyjne mu prsh?
-# 2. Null checks
-# 3. Range checks
 # 4. Category checks
 # 5. Uniqueness checks
 # 6. Cross-table consistency checks
@@ -361,6 +359,54 @@ def run_data_quality_checks(connection) -> None:
            or severe_stress_default_probability is null
            or severe_stress_pd_change is null
            or severe_stress_risk_band is null
+        """,
+    )
+
+    run_quality_check(
+        connection,
+        "Scenario summary probability fields are within range",
+        """
+        select count(*)
+        from analytics.fact_macro_scenario_summary
+        where avg_default_probability < 0
+        or avg_default_probability > 1
+        or min_default_probability < 0
+        or min_default_probability > 1
+        or max_default_probability < 0
+        or max_default_probability > 1
+        """,
+    )
+
+    run_quality_check(
+        connection,
+        "Macro snapshot numeric fields are within range",
+        """
+        select count(*)
+        from analytics.fact_macro_snapshot
+        where macro_score < 0
+        or macro_score > 1
+        or macro_multiplier <= 0
+        """,
+    )
+
+    run_quality_check(
+        connection,
+        "Customer risk prediction probability fields are within range",
+        """
+        select count(*)
+        from analytics.fact_customer_risk_prediction
+        where base_default_probability < 0
+        or base_default_probability > 1
+        or macro_adjusted_default_probability < 0
+        or macro_adjusted_default_probability > 1
+        or baseline_default_probability < 0
+        or baseline_default_probability > 1
+        or recovery_default_probability < 0
+        or recovery_default_probability > 1
+        or mild_stress_default_probability < 0
+        or mild_stress_default_probability > 1
+        or severe_stress_default_probability < 0
+        or severe_stress_default_probability > 1
         """,
     )
 
