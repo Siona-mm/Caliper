@@ -426,7 +426,7 @@ def run_data_quality_checks(connection) -> None:
 
     run_quality_check(
         connection,
-        "Macro snapshot cateory check",
+        "Macro snapshot category check",
         """
         select count(*)
         from analytics.fact_macro_snapshot
@@ -493,6 +493,85 @@ def run_data_quality_checks(connection) -> None:
             group by customer_id, macro_snapshot_date
             having count(*) > 1
         ) duplicate_predictions
+        """,
+    )
+
+    run_quality_check(
+        connection,
+        "Check customer count",
+        """
+        select count(*)
+        from analytics.fact_macro_scenario_summary
+        where low_count + medium_count + high_count + critical_count <> 30000
+        """
+    )
+
+    run_quality_check(
+        connection,
+        "Check recommendation count",
+        """
+        select count(*)
+        from analytics.fact_macro_scenario_summary
+        where approve_count + review_count + reject_count <> 30000;
+        """
+    )
+
+    run_quality_check(
+        connection,
+        "Prediction macro snapshot dates exist in macro snapshot table",
+        """
+        select count(*)
+        from analytics.fact_customer_risk_prediction predictions
+        left join analytics.fact_macro_snapshot snapshots
+            on predictions.macro_snapshot_date = snapshots.snapshot_date
+        where snapshots.snapshot_date is null
+        """,
+    )
+
+    run_quality_check(
+        connection,
+        "Low risk customers are not rejected",
+        """
+        select count(*)
+        from analytics.fact_customer_risk_prediction
+        where macro_adjusted_risk_band = 'Low'
+          and macro_adjusted_recommendation = 'Reject'
+        """,
+    )
+
+    run_quality_check(
+        connection,
+        "Critical risk customers are not approved",
+        """
+        select count(*)
+        from analytics.fact_customer_risk_prediction
+        where macro_adjusted_risk_band = 'Critical'
+          and macro_adjusted_recommendation = 'Approve'
+        """,
+    )
+
+    run_quality_check(
+        connection,
+        "Scenario summary risk counts are not negative",
+        """
+        select count(*)
+        from analytics.fact_macro_scenario_summary
+        where low_count < 0
+           or medium_count < 0
+           or high_count < 0
+           or critical_count < 0
+        """,
+    )
+
+    run_quality_check(
+        connection,
+        "Scenario summary recommendation counts are not negative",
+        """
+        select count(*)
+        from analytics.fact_macro_scenario_summary
+        where approve_count < 0
+           or review_count < 0
+           or reject_count < 0
         """,
     )
 
@@ -575,6 +654,8 @@ def main():
             expected_prediction_rows,
             loaded_prediction_rows,
         )
+
+        run_data_quality_checks(connection)
 
         connection.commit()
 
