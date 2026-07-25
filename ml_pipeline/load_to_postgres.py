@@ -80,33 +80,7 @@ EXPECTED_RISK_PREDICTION_COLUMNS = [
     "severe_stress_risk_band",
 ]
 
-
-def validate_csv(path: Path, expected_columns: list[str]) -> int:
-    if not path.exists():
-        raise FileNotFoundError(f"CSV file not found: {path}")
-
-    with path.open("r", encoding="utf-8", newline="") as csv_file:
-        reader = csv.DictReader(csv_file)
-
-        actual_columns = reader.fieldnames or []
-
-        if actual_columns != expected_columns:
-            raise ValueError(
-                f"Unexpected CSV columns.\n"
-                f"Expected: {expected_columns}\n"
-                f"Actual: {actual_columns}"
-            )
-
-        row_count = sum(1 for _ in reader)
-
-    if row_count == 0:
-        raise ValueError(f"CSV file contains no data rows: {path}")
-
-    return row_count
-
-
-def load_scenario_summary(connection, path: Path) -> int:
-    copy_sql = """
+LOAD_SCENARIO_SQL = """
         copy analytics.fact_macro_scenario_summary (
             scenario,
             avg_default_probability,
@@ -125,26 +99,9 @@ def load_scenario_summary(connection, path: Path) -> int:
             format csv,
             header true
         )
-    """
+        """
 
-    with connection.cursor() as cursor:
-        cursor.execute(
-            "truncate table analytics.fact_macro_scenario_summary restart identity"
-        )
-
-        with path.open("r", encoding="utf-8", newline="") as csv_file:
-            cursor.copy_expert(copy_sql, csv_file)
-
-        cursor.execute(
-            "select count(*) from analytics.fact_macro_scenario_summary"
-        )
-
-        result = cursor.fetchone()
-        return int(result[0])
-
-
-def load_macro_snapshot(connection, path: Path) -> int:
-    copy_sql = """
+LOAD_MACRO_SNAPSHOT_SQL = """
         copy analytics.fact_macro_snapshot (
             snapshot_date,
             unemployment_rate,
@@ -161,26 +118,9 @@ def load_macro_snapshot(connection, path: Path) -> int:
             format csv,
             header true
         )
-    """
+        """
 
-    with connection.cursor() as cursor:
-        cursor.execute(
-            "truncate table analytics.fact_macro_snapshot restart identity"
-        )
-
-        with path.open("r", encoding="utf-8", newline="") as csv_file:
-            cursor.copy_expert(copy_sql, csv_file)
-
-        cursor.execute(
-            "select count(*) from analytics.fact_macro_snapshot"
-        )
-
-        result = cursor.fetchone()
-        return int(result[0])
-
-
-def load_customer_risk_predictions(connection, path: Path) -> int:
-    copy_sql = """
+LOAD_CUSTOMER_RISK_PREDICTIONS_SQL = """
         copy analytics.fact_customer_risk_prediction (
             customer_id,
             limit_bal,
@@ -219,22 +159,104 @@ def load_customer_risk_predictions(connection, path: Path) -> int:
             format csv,
             header true
         )
-    """
+        """
 
+TRUNCATE_SCENARIO_SQL = (
+    "truncate table analytics.fact_macro_scenario_summary restart identity"
+)
+
+COUNT_SCENARIO_SQL = (
+    "select count(*) from analytics.fact_macro_scenario_summary"
+)
+
+TRUNCATE_MACRO_SNAPSHOT_SQL = (
+    "truncate table analytics.fact_macro_snapshot restart identity"
+)
+
+COUNT_MACRO_SNAPSHOT_SQL = (
+    "select count(*) from analytics.fact_macro_snapshot"
+)
+
+TRUNCATE_CUSTOMER_RISK_PREDICTIONS_SQL = (
+    "truncate table analytics.fact_customer_risk_prediction restart identity"
+)
+
+COUNT_CUSTOMER_RISK_PREDICTIONS_SQL = (
+    "select count(*) from analytics.fact_customer_risk_prediction"
+)
+
+
+def validate_csv(path: Path, expected_columns: list[str]) -> int:
+    if not path.exists():
+        raise FileNotFoundError(f"CSV file not found: {path}")
+
+    with path.open("r", encoding="utf-8", newline="") as csv_file:
+        reader = csv.DictReader(csv_file)
+
+        actual_columns = reader.fieldnames or []
+
+        if actual_columns != expected_columns:
+            raise ValueError(
+                f"Unexpected CSV columns.\n"
+                f"Expected: {expected_columns}\n"
+                f"Actual: {actual_columns}"
+            )
+
+        row_count = sum(1 for _ in reader)
+
+    if row_count == 0:
+        raise ValueError(f"CSV file contains no data rows: {path}")
+
+    return row_count
+
+
+def load_file(
+    connection,
+    path: Path,
+    truncate_sql: str,
+    copy_sql: str,
+    count_sql: str,
+) -> int:
     with connection.cursor() as cursor:
-        cursor.execute(
-            "truncate table analytics.fact_customer_risk_prediction restart identity"
-        )
+        cursor.execute(truncate_sql)
 
         with path.open("r", encoding="utf-8", newline="") as csv_file:
             cursor.copy_expert(copy_sql, csv_file)
 
-        cursor.execute(
-            "select count(*) from analytics.fact_customer_risk_prediction"
-        )
+        cursor.execute(count_sql)
 
         result = cursor.fetchone()
         return int(result[0])
+
+
+def load_scenario_summary(connection, path: Path) -> int:
+    return load_file(
+        connection,
+        path,
+        TRUNCATE_SCENARIO_SQL,
+        LOAD_SCENARIO_SQL,
+        COUNT_SCENARIO_SQL,
+    )
+
+
+def load_macro_snapshot(connection, path: Path) -> int:
+    return load_file(
+        connection,
+        path,
+        TRUNCATE_MACRO_SNAPSHOT_SQL,
+        LOAD_MACRO_SNAPSHOT_SQL,
+        COUNT_MACRO_SNAPSHOT_SQL,
+    )
+
+
+def load_customer_risk_predictions(connection, path: Path) -> int:
+    return load_file(
+        connection,
+        path,
+        TRUNCATE_CUSTOMER_RISK_PREDICTIONS_SQL,
+        LOAD_CUSTOMER_RISK_PREDICTIONS_SQL,
+        COUNT_CUSTOMER_RISK_PREDICTIONS_SQL,
+    )
 
 
 def create_connection():
