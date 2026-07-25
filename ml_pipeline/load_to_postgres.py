@@ -260,6 +260,319 @@ def verify_expected_csv_rows(file_name: str, actual_rows: int, expected_rows: in
             f"{file_name} CSV row-count mismatch: expected {expected_rows}, found {actual_rows}"
         )
 
+
+#qikjo metode e riperdorshme qe mi bo different database level checks (me sql queries dmth)
+def run_quality_check(connection, check_name: str, sql: str) -> None:
+    with connection.cursor() as cursor:
+        cursor.execute(sql)
+        result = cursor.fetchone()
+    
+    failed_rows = int(result[0])
+
+    if failed_rows > 0:
+        raise RuntimeError(
+            f"Data quality check failed: {check_name}. Failed rows {failed_rows}"
+        )
+
+    print("Data quality check passed:", check_name)
+
+#qiky funksioni final ky i bojna krejt checkat e nevojshem\
+
+def run_data_quality_checks(connection) -> None:
+    run_quality_check(
+        connection,
+        "Scenario summary required fields are not null",
+        """
+        select count(*)
+        from analytics.fact_macro_scenario_summary
+        where scenario is null
+           or avg_default_probability is null
+           or min_default_probability is null
+           or max_default_probability is null
+           or low_count is null
+           or medium_count is null
+           or high_count is null
+           or critical_count is null
+           or approve_count is null
+           or review_count is null
+           or reject_count is null
+        """,
+    )
+
+    run_quality_check(
+        connection,
+        "Macro snapshot required fields are not null",
+        """
+        select count(*)
+        from analytics.fact_macro_snapshot
+        where snapshot_date is null
+           or unemployment_rate is null
+           or gdp_growth_yoy is null
+           or inflation_yoy is null
+           or fed_funds_rate is null
+           or yield_curve_10y2y is null
+           or macro_score is null
+           or macro_regime is null
+           or macro_multiplier is null
+        """,
+    )
+
+    run_quality_check(
+        connection,
+        "Customer risk predictions required fields are not null",
+        """
+        select count(*)
+        from analytics.fact_customer_risk_prediction
+        where customer_id is null
+           or limit_bal is null
+           or sex is null
+           or education is null
+           or marriage is null
+           or age is null
+           or actual_default_next_month is null
+           or base_default_probability is null
+           or predicted_default is null
+           or risk_band is null
+           or decision_recommendation is null
+           or macro_snapshot_date is null
+           or macro_regime is null
+           or macro_score is null
+           or macro_multiplier is null
+           or macro_adjusted_default_probability is null
+           or macro_pd_change is null
+           or macro_adjusted_risk_band is null
+           or macro_adjusted_recommendation is null
+           or baseline_default_probability is null
+           or baseline_pd_change is null
+           or baseline_risk_band is null
+           or recovery_default_probability is null
+           or recovery_pd_change is null
+           or recovery_risk_band is null
+           or mild_stress_default_probability is null
+           or mild_stress_pd_change is null
+           or mild_stress_risk_band is null
+           or severe_stress_default_probability is null
+           or severe_stress_pd_change is null
+           or severe_stress_risk_band is null
+        """,
+    )
+
+    run_quality_check(
+        connection,
+        "Scenario summary probability fields are within range",
+        """
+        select count(*)
+        from analytics.fact_macro_scenario_summary
+        where avg_default_probability < 0
+        or avg_default_probability > 1
+        or min_default_probability < 0
+        or min_default_probability > 1
+        or max_default_probability < 0
+        or max_default_probability > 1
+        """,
+    )
+
+    run_quality_check(
+        connection,
+        "Macro snapshot numeric fields are within range",
+        """
+        select count(*)
+        from analytics.fact_macro_snapshot
+        where macro_score < 0
+        or macro_score > 1
+        or macro_multiplier <= 0
+        """,
+    )
+
+    run_quality_check(
+        connection,
+        "Customer risk prediction probability fields are within range",
+        """
+        select count(*)
+        from analytics.fact_customer_risk_prediction
+        where base_default_probability < 0
+        or base_default_probability > 1
+        or macro_adjusted_default_probability < 0
+        or macro_adjusted_default_probability > 1
+        or baseline_default_probability < 0
+        or baseline_default_probability > 1
+        or recovery_default_probability < 0
+        or recovery_default_probability > 1
+        or mild_stress_default_probability < 0
+        or mild_stress_default_probability > 1
+        or severe_stress_default_probability < 0
+        or severe_stress_default_probability > 1
+        """,
+    )
+
+    run_quality_check(
+        connection,
+        "Scenario summary category check",
+        """
+        select count(*)
+        from analytics.fact_macro_scenario_summary
+        where scenario not in(
+            'current_macro',
+            'baseline',
+            'recovery',
+            'mild_stress',
+            'severe_stress'
+        )
+        """
+    )
+
+    run_quality_check(
+        connection,
+        "Macro snapshot category check",
+        """
+        select count(*)
+        from analytics.fact_macro_snapshot
+        where macro_regime not in(
+            'Favorable'
+        )
+        """
+    )
+
+    run_quality_check(
+        connection,
+        "Customer risk predictions contain valid category values",
+        """
+        select count(*)
+        from analytics.fact_customer_risk_prediction
+        where risk_band not in ('Low', 'Medium', 'High', 'Critical')
+        or macro_adjusted_risk_band not in ('Low', 'Medium', 'High', 'Critical')
+        or baseline_risk_band not in ('Low', 'Medium', 'High', 'Critical')
+        or recovery_risk_band not in ('Low', 'Medium', 'High', 'Critical')
+        or mild_stress_risk_band not in ('Low', 'Medium', 'High', 'Critical')
+        or severe_stress_risk_band not in ('Low', 'Medium', 'High', 'Critical')
+        or decision_recommendation not in ('Approve', 'Review', 'Reject')
+        or macro_adjusted_recommendation not in ('Approve', 'Review', 'Reject')
+        or macro_regime not in ('Favorable')
+        """,
+    )
+
+    run_quality_check(
+        connection,
+        "Scenario summary scenarios are unique",
+        """
+        select count(*)
+        from (
+            select scenario
+            from analytics.fact_macro_scenario_summary
+            group by scenario
+            having count(*) > 1
+        ) duplicate_scenarios
+        """,
+    )
+
+    run_quality_check(
+        connection,
+        "Macro snapshot dates are unique",
+        """
+        select count(*)
+        from (
+            select snapshot_date
+            from analytics.fact_macro_snapshot
+            group by snapshot_date
+            having count(*) > 1
+        ) duplicate_snapshots
+        """,
+    )
+
+    run_quality_check(
+        connection,
+        "Customer predictions are unique per customer and snapshot date",
+        """
+        select count(*)
+        from (
+            select customer_id, macro_snapshot_date
+            from analytics.fact_customer_risk_prediction
+            group by customer_id, macro_snapshot_date
+            having count(*) > 1
+        ) duplicate_predictions
+        """,
+    )
+
+    run_quality_check(
+        connection,
+        "Check customer count",
+        """
+        select count(*)
+        from analytics.fact_macro_scenario_summary
+        where low_count + medium_count + high_count + critical_count <> 30000
+        """
+    )
+
+    run_quality_check(
+        connection,
+        "Check recommendation count",
+        """
+        select count(*)
+        from analytics.fact_macro_scenario_summary
+        where approve_count + review_count + reject_count <> 30000;
+        """
+    )
+
+    run_quality_check(
+        connection,
+        "Prediction macro snapshot dates exist in macro snapshot table",
+        """
+        select count(*)
+        from analytics.fact_customer_risk_prediction predictions
+        left join analytics.fact_macro_snapshot snapshots
+            on predictions.macro_snapshot_date = snapshots.snapshot_date
+        where snapshots.snapshot_date is null
+        """,
+    )
+
+    run_quality_check(
+        connection,
+        "Low risk customers are not rejected",
+        """
+        select count(*)
+        from analytics.fact_customer_risk_prediction
+        where macro_adjusted_risk_band = 'Low'
+          and macro_adjusted_recommendation = 'Reject'
+        """,
+    )
+
+    run_quality_check(
+        connection,
+        "Critical risk customers are not approved",
+        """
+        select count(*)
+        from analytics.fact_customer_risk_prediction
+        where macro_adjusted_risk_band = 'Critical'
+          and macro_adjusted_recommendation = 'Approve'
+        """,
+    )
+
+    run_quality_check(
+        connection,
+        "Scenario summary risk counts are not negative",
+        """
+        select count(*)
+        from analytics.fact_macro_scenario_summary
+        where low_count < 0
+           or medium_count < 0
+           or high_count < 0
+           or critical_count < 0
+        """,
+    )
+
+    run_quality_check(
+        connection,
+        "Scenario summary recommendation counts are not negative",
+        """
+        select count(*)
+        from analytics.fact_macro_scenario_summary
+        where approve_count < 0
+           or review_count < 0
+           or reject_count < 0
+        """,
+    )
+
+
 def main():
     expected_scenario_rows = validate_csv(
         SCENARIO_SUMMARY_PATH,
@@ -339,6 +652,8 @@ def main():
             loaded_prediction_rows,
         )
 
+        run_data_quality_checks(connection)
+
         connection.commit()
 
         print("Scenario rows loaded:", loaded_scenario_rows)
@@ -352,7 +667,7 @@ def main():
     finally:
         connection.close()
 
-        
+
 
 if __name__ == "__main__":
     main()
