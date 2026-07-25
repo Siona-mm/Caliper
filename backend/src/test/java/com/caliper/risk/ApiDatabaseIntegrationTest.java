@@ -8,6 +8,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -74,5 +76,54 @@ class ApiDatabaseIntegrationTest {
                 .andExpect(jsonPath("$[*].customerId").isNotEmpty())
                 .andExpect(jsonPath("$[*].macroAdjustedDefaultProbability")
                         .isNotEmpty());
+    }
+
+    @Test
+    void returnsNotFoundForUnknownCustomer() throws Exception {
+        mockMvc.perform(get("/api/risk/customers/999999"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void returnsExistingCustomer() throws Exception {
+        mockMvc.perform(get("/api/risk/customers/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.customerId").value(1))
+                .andExpect(jsonPath("$.macroAdjustedDefaultProbability").isNumber())
+                .andExpect(jsonPath("$.macroAdjustedRiskBand").isNotEmpty());
+    }
+
+    @Test
+    void normalizesZeroLimitToOne() throws Exception {
+        mockMvc.perform(
+                        get("/api/risk/customers/high-risk")
+                                .param("limit", "0")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
+    void capsLimitAtOneHundred() throws Exception {
+        mockMvc.perform(
+                        get("/api/risk/customers/high-risk")
+                                .param("limit", "101")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(100));
+    }
+
+    @Test
+    void returnsOnlyCustomersFromRequestedRiskBand() throws Exception {
+        mockMvc.perform(
+                        get("/api/risk/customers/by-risk-band")
+                                .param("riskBand", "Critical")
+                                .param("limit", "5")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(5))
+                .andExpect(jsonPath("$[*].macroAdjustedRiskBand").value(
+                        everyItem(is("Critical"))
+                ));
     }
 }
