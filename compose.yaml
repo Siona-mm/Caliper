@@ -1,5 +1,45 @@
 name: caliper
 
+x-airflow-common: &airflow-common
+  build:
+    context: .
+    dockerfile: airflow/Dockerfile
+  image: caliper-airflow:dev
+  environment:
+    AIRFLOW__CORE__EXECUTOR: CeleryExecutor
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: >-
+      postgresql+psycopg2://airflow:airflow@airflow-database:5432/airflow
+
+    AIRFLOW__CELERY__BROKER_URL: redis://redis:6379/0
+    AIRFLOW__CELERY__RESULT_BACKEND: >-
+      db+postgresql://airflow:airflow@airflow-database:5432/airflow
+
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: >-
+      http://airflow-api-server:8080/execution/
+
+    AIRFLOW__API_AUTH__JWT_SECRET: local-development-jwt-secret
+
+    CALIPER_DB_HOST: database
+    CALIPER_DB_PORT: "5432"
+    CALIPER_DB_NAME: caliper
+    CALIPER_DB_USER: caliper
+    CALIPER_DB_PASSWORD: admin
+
+  volumes:
+    - ./airflow/dags:/opt/airflow/dags:ro
+    - ./airflow/logs:/opt/airflow/logs
+    - ./ml_pipeline:/opt/airflow/ml_pipeline
+
+  depends_on:
+    airflow-database:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
 services:
   ml-pipeline:
     build:
@@ -14,6 +54,7 @@ services:
       CALIPER_DB_PASSWORD: admin
     volumes:
       - ./ml_pipeline/data:/app/data
+
   database:
     image: postgres:18
     environment:
@@ -26,5 +67,58 @@ services:
       - caliper-postgres-data:/var/lib/postgresql
       - ./database/migrations:/docker-entrypoint-initdb.d:ro
 
+  airflow-database:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: airflow
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airflow -d airflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - caliper-airflow-data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7.2-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - caliper-redis-data:/data
+
+  airflow-init:
+    <<: *airflow-common
+    command: db migrate
+    restart: "no"
+
+  airflow-api-server:
+    <<: *airflow-common
+    command: api-server
+    ports:
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped
+
+  airflow-scheduler:
+    <<: *airflow-common
+    command: scheduler
+    restart: unless-stopped
+
+  airflow-dag-processor:
+    <<: *airflow-common
+    command: dag-processor
+    restart: unless-stopped
+
+  airflow-worker:
+    <<: *airflow-common
+    command: celery worker
+    restart: unless-stopped
+
 volumes:
   caliper-postgres-data:
+  caliper-airflow-data:
+  caliper-redis-data:
