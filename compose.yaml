@@ -1,7 +1,10 @@
 name: caliper
 
 x-airflow-common: &airflow-common
-  image: apache/airflow:3.3.0
+  build:
+    context: .
+    dockerfile: airflow/Dockerfile
+  image: caliper-airflow:dev
   environment:
     AIRFLOW__CORE__EXECUTOR: CeleryExecutor
     AIRFLOW__CORE__LOAD_EXAMPLES: "false"
@@ -29,7 +32,7 @@ x-airflow-common: &airflow-common
   volumes:
     - ./airflow/dags:/opt/airflow/dags:ro
     - ./airflow/logs:/opt/airflow/logs
-    - ./ml_pipeline:/opt/airflow/ml_pipeline:ro
+    - ./ml_pipeline:/opt/airflow/ml_pipeline
 
   depends_on:
     airflow-database:
