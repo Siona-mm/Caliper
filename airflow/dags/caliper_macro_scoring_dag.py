@@ -11,7 +11,7 @@ with DAG(
     dag_id="caliper_macro_scoring",
     description="Download macro data, macro-adjust and load to postgres",
     start_date=datetime(2026, 7, 1, tzinfo=timezone.utc),
-    schedule=None,
+    schedule="0 6 * * 1",
     catchup=False,
     max_active_runs=1,
     tags=["caliper","macro"]
