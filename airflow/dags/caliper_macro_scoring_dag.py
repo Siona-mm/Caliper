@@ -31,6 +31,13 @@ with DAG(
         execution_timeout=timedelta(minutes=3),
     )
 
+    validate_training_output = BashOperator(
+        task_id="validate_output",
+        bash_command=f"python {ML_PIPELINE_PATH}/validate_training_output.py",
+        retries=0,
+        execution_timeout=timedelta(minutes=1),
+    )
+
     load_postgres = BashOperator(
         task_id="load_postgres",
         bash_command=f"python {ML_PIPELINE_PATH}/load_to_postgres.py",
@@ -40,5 +47,6 @@ with DAG(
     )
 
 
-    download_macro_data >> macro_adjustment >> load_postgres
+    [download_macro_data, validate_training_output] >> macro_adjustment
+    macro_adjustment >> load_postgres
 
