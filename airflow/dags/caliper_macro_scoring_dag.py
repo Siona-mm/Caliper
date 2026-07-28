@@ -12,12 +12,12 @@ with DAG(
     description="Download macro data, macro-adjust and load to postgres",
     start_date=datetime(2026, 7, 1, tzinfo=timezone.utc),
     schedule=None,
-    catchup=None,
+    catchup=False,
     max_active_runs=1,
     tags=["caliper","macro"]
 )as dag:
     download_macro_data = BashOperator(
-        task_id="dowload_macro_data",
+        task_id="download_macro_data",
         bash_command=f"python {ML_PIPELINE_PATH}/download_macro_data.py",
         retries=2,
         retry_delay=timedelta(minutes=1),
@@ -25,7 +25,7 @@ with DAG(
     )
 
     macro_adjustment = BashOperator(
-        task_id="macro_adjust_data",
+        task_id="macro_adjustment",
         bash_command=f"python {ML_PIPELINE_PATH}/macro_adjustment.py",
         retries=0,
         execution_timeout=timedelta(minutes=3),
