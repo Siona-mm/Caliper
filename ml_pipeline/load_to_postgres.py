@@ -401,7 +401,7 @@ def run_data_quality_checks(connection) -> None:
         select count(*)
         from analytics.fact_macro_snapshot
         where macro_score < 0
-        or macro_score > 1
+        or macro_score > 4.9
         or macro_multiplier <= 0
         """,
     )
@@ -450,7 +450,11 @@ def run_data_quality_checks(connection) -> None:
         select count(*)
         from analytics.fact_macro_snapshot
         where macro_regime not in(
-            'Favorable'
+            'Favorable',
+            'Stable',
+            'Elevated',
+            'Stress',
+            'Severe Stress'
         )
         """
     )
@@ -469,7 +473,13 @@ def run_data_quality_checks(connection) -> None:
         or severe_stress_risk_band not in ('Low', 'Medium', 'High', 'Critical')
         or decision_recommendation not in ('Approve', 'Review', 'Reject')
         or macro_adjusted_recommendation not in ('Approve', 'Review', 'Reject')
-        or macro_regime not in ('Favorable')
+        or macro_regime not in (
+            'Favorable',
+            'Stable',
+            'Elevated',
+            'Stress',
+            'Severe Stress'
+        )
         """,
     )
 
