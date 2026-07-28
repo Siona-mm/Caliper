@@ -25,6 +25,13 @@ with DAG(
         bash_command=f"python {ML_PIPELINE_PATH}/train_and_export.py",
     )
 
+    download_macro_data = BashOperator(
+        task_id="download_macro_data",
+        bash_command=(
+            f"python {ML_PIPELINE_PATH}/download_macro_data.py"
+        ),
+    )
+
     macro_adjustment = BashOperator(
         task_id="macro_adjustment",
         bash_command=f"python {ML_PIPELINE_PATH}/macro_adjustment.py",
@@ -35,4 +42,8 @@ with DAG(
         bash_command=f"python {ML_PIPELINE_PATH}/load_to_postgres.py",
     )
 
-    download_data >> train_and_export >> macro_adjustment >> load_postgres
+    download_data >> train_and_export
+
+    [train_and_export, download_macro_data] >> macro_adjustment
+
+    macro_adjustment >> load_postgres
