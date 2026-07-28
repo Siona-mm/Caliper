@@ -12,7 +12,7 @@ with DAG(
     description="Download and train Caliper model",
     start_date=datetime(2026, 7, 1, tzinfo=timezone.utc),
     schedule=None,
-    catchup=None,
+    catchup=False,
     max_active_runs=1,
     tags=["caliper","train"],
 )as dag:
