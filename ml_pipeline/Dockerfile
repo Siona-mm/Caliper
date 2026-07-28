@@ -17,6 +17,7 @@ COPY train_and_export.py .
 COPY macro_adjustment.py .
 COPY download_datasets.py .
 COPY load_to_postgres.py .
+COPY download_macro_data.py .
 COPY src ./src
 
 RUN mkdir -p data/raw data/processed data/exports
