@@ -46,7 +46,18 @@ with DAG(
         execution_timeout=timedelta(minutes=3),
     )
 
+    validate_macro_freshness = BashOperator(
+        task_id="validate_macro_freshness",
+        bash_command=f"python {ML_PIPELINE_PATH}/validate_macro_freshness.py",
+        retries=0,
+        execution_timeout=timedelta(minutes=3),
+    )
 
-    [download_macro_data, validate_training_output] >> macro_adjustment
+    download_macro_data >> validate_macro_freshness
+
+    [
+        validate_macro_freshness,
+        validate_training_output,
+    ] >> macro_adjustment
+
     macro_adjustment >> load_postgres
-
