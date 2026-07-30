@@ -28,6 +28,7 @@ x-airflow-common: &airflow-common
     CALIPER_DB_NAME: caliper
     CALIPER_DB_USER: caliper
     CALIPER_DB_PASSWORD: admin
+    MLFLOW_TRACKING_URI: http://mlflow-server:5000
 
   volumes:
     - ./airflow/dags:/opt/airflow/dags:ro
@@ -52,6 +53,7 @@ services:
       CALIPER_DB_NAME: caliper
       CALIPER_DB_USER: caliper
       CALIPER_DB_PASSWORD: admin
+      MLFLOW_TRACKING_URI: http://mlflow-server:5000
     volumes:
       - ./ml_pipeline/data:/app/data
 
@@ -94,6 +96,49 @@ services:
     volumes:
       - caliper-redis-data:/data
 
+  mlflow-database:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: mlflow
+      POSTGRES_USER: mlflow
+      POSTGRES_PASSWORD: mlflow
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mlflow -d mlflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - caliper-mlflow-data:/var/lib/postgresql/data
+
+  mlflow-server:
+    build:
+      context: .
+      dockerfile: mlflow/Dockerfile
+    image: caliper-mlflow:dev
+    restart: unless-stopped
+    command:
+      - mlflow
+      - server
+      - --host
+      - 0.0.0.0
+      - --port
+      - "5000"
+      - --backend-store-uri
+      - postgresql://mlflow:mlflow@mlflow-database:5432/mlflow
+      - --artifacts-destination
+      - /mlflow/artifacts
+      - --allowed-hosts
+      - localhost:*,127.0.0.1:*,mlflow-server:*
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - caliper-mlflow-artifacts:/mlflow/artifacts
+    depends_on:
+      mlflow-database:
+        condition: service_healthy
+
+
   airflow-init:
     <<: *airflow-common
     command: db migrate
@@ -125,3 +170,5 @@ volumes:
   caliper-postgres-data:
   caliper-airflow-data:
   caliper-redis-data:
+  caliper-mlflow-data:
+  caliper-mlflow-artifacts:
