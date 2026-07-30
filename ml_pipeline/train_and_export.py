@@ -229,7 +229,7 @@ def main() -> None:
         learning_rate=0.03,
         max_depth=4,
         min_samples_leaf=60,
-        subsample=0.85,
+        subsample=0.70,
         random_state=RANDOM_STATE,
     )
     model.fit(X_train, y_train)
