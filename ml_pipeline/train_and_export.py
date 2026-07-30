@@ -227,7 +227,7 @@ def main() -> None:
     model = GradientBoostingClassifier(
         n_estimators=300,
         learning_rate=0.03,
-        max_depth=2,
+        max_depth=4,
         min_samples_leaf=30,
         subsample=0.85,
         random_state=RANDOM_STATE,
