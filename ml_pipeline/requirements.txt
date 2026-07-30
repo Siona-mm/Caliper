@@ -5,3 +5,4 @@ xgboost
 psycopg2-binary
 joblib
 ucimlrepo
+mlflow==3.14.0

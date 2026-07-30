@@ -1,5 +1,8 @@
+import os
 from pathlib import Path
 
+import mlflow
+import mlflow.sklearn
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import GradientBoostingClassifier
@@ -16,6 +19,8 @@ from sklearn.model_selection import train_test_split
 RANDOM_STATE = 42
 TARGET = "default_next_month"
 CHOSEN_THRESHOLD = 0.25
+TEST_SIZE = 0.20
+MLFLOW_EXPERIMENT_NAME = "caliper-credit-risk"
 
 
 def load_data(path: Path) -> pd.DataFrame:
@@ -125,6 +130,69 @@ def assign_recommendation(risk_band: str) -> str:
     return "Reject"
 
 
+def log_mlflow_run(
+    model: GradientBoostingClassifier,
+    metrics: dict[str, str | float],
+    training_features: pd.DataFrame,
+    processed_dir: Path,
+) -> None:
+    tracking_uri = os.getenv(
+        "MLFLOW_TRACKING_URI",
+        "http://127.0.0.1:5000",
+    )
+
+    mlflow.set_tracking_uri(tracking_uri)
+    mlflow.set_experiment(MLFLOW_EXPERIMENT_NAME)
+
+    parameters = {
+        "model_type": type(model).__name__,
+        "n_estimators": model.n_estimators,
+        "learning_rate": model.learning_rate,
+        "max_depth": model.max_depth,
+        "min_samples_leaf": model.min_samples_leaf,
+        "subsample": model.subsample,
+        "test_size": TEST_SIZE,
+        "random_state": RANDOM_STATE,
+        "decision_threshold": CHOSEN_THRESHOLD,
+    }
+
+    evaluation_metrics = {
+        "roc_auc": float(metrics["roc_auc"]),
+        "average_precision": float(metrics["avg_precision"]),
+        "accuracy": float(metrics["accuracy"]),
+        "precision": float(metrics["precision"]),
+        "recall": float(metrics["recall"]),
+        "f1": float(metrics["f1"]),
+    }
+
+    with mlflow.start_run(run_name="gradient-boosting"):
+        mlflow.log_params(parameters)
+        mlflow.log_metrics(evaluation_metrics)
+
+        mlflow.set_tags(
+            {
+                "dataset": "uci_credit_default",
+                "target": TARGET,
+                "pipeline": "caliper_model_training",
+            }
+        )
+
+        mlflow.log_artifact(
+            str(processed_dir / "model_metrics.csv"),
+            artifact_path="reports",
+        )
+        mlflow.log_artifact(
+            str(processed_dir / "feature_importance.csv"),
+            artifact_path="reports",
+        )
+
+        mlflow.sklearn.log_model(
+            sk_model=model,
+            name="credit-risk-model",
+            input_example=training_features.head(5),
+        )
+
+
 def main() -> None:
     ml_root = Path(__file__).resolve().parent
 
@@ -151,7 +219,7 @@ def main() -> None:
     X_train, X_test, y_train, y_test = train_test_split(
         X,
         y,
-        test_size=0.2,
+        test_size=TEST_SIZE,
         random_state=RANDOM_STATE,
         stratify=y,
     )
@@ -227,6 +295,13 @@ def main() -> None:
     predictions_df.to_csv(
         exports_dir / "customer_risk_predictions.csv",
         index=False,
+    )
+
+    log_mlflow_run(
+        model,
+        metrics,
+        X_train,
+        processed_dir,
     )
 
     print("Training complete.")
