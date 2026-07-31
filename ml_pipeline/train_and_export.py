@@ -9,6 +9,7 @@ from sklearn.ensemble import GradientBoostingClassifier
 from sklearn.metrics import (
     accuracy_score,
     average_precision_score,
+    brier_score_loss,
     confusion_matrix,
     f1_score,
     precision_score,
@@ -26,6 +27,7 @@ RANDOM_STATE = 42
 TARGET = "default_next_month"
 CHOSEN_THRESHOLD = 0.25
 THRESHOLDS_TO_EVALUATE = [0.15, 0.20, 0.25, 0.30, 0.35]
+CALIBRATION_BIN_COUNT = 10
 TEST_SIZE = 0.20
 MLFLOW_EXPERIMENT_NAME = "caliper-credit-risk"
 
@@ -184,6 +186,66 @@ def evaluate_thresholds(
     return pd.DataFrame(results)
 
 
+def build_calibration_report(
+    y_true: pd.Series,
+    probabilities: np.ndarray,
+    bin_count: int,
+) -> pd.DataFrame:
+    calibration_data = pd.DataFrame(
+        {
+            "predicted_probability": probabilities,
+            "actual_default": y_true.to_numpy(),
+        }
+    )
+
+    calibration_data["bin_index"] = np.floor(
+        calibration_data["predicted_probability"] * bin_count
+    ).astype(int)
+    calibration_data["bin_index"] = calibration_data["bin_index"].clip(
+        lower=0,
+        upper=bin_count - 1,
+    )
+
+    report = (
+        calibration_data.groupby("bin_index", as_index=False)
+        .agg(
+            sample_count=("actual_default", "size"),
+            mean_predicted_probability=(
+                "predicted_probability",
+                "mean",
+            ),
+            actual_default_rate=("actual_default", "mean"),
+        )
+        .sort_values("bin_index")
+        .reset_index(drop=True)
+    )
+
+    report["bin_lower_bound"] = report["bin_index"] / bin_count
+    report["bin_upper_bound"] = (
+        report["bin_index"] + 1
+    ) / bin_count
+    report["calibration_gap"] = (
+        report["actual_default_rate"]
+        - report["mean_predicted_probability"]
+    )
+    report["absolute_calibration_gap"] = report[
+        "calibration_gap"
+    ].abs()
+
+    return report[
+        [
+            "bin_index",
+            "bin_lower_bound",
+            "bin_upper_bound",
+            "sample_count",
+            "mean_predicted_probability",
+            "actual_default_rate",
+            "calibration_gap",
+            "absolute_calibration_gap",
+        ]
+    ]
+
+
 def log_mlflow_run(
     model: GradientBoostingClassifier,
     metrics: dict[str, str | float],
@@ -208,6 +270,7 @@ def log_mlflow_run(
         "test_size": TEST_SIZE,
         "random_state": RANDOM_STATE,
         "decision_threshold": CHOSEN_THRESHOLD,
+        "calibration_bin_count": CALIBRATION_BIN_COUNT,
     }
 
     evaluation_metrics = {
@@ -228,6 +291,16 @@ def log_mlflow_run(
         ),
         "cv_average_precision_gap": float(
             metrics["cv_average_precision_gap"]
+        ),
+        "cv_brier_score": float(metrics["cv_brier_score"]),
+        "cv_baseline_brier_score": float(
+            metrics["cv_baseline_brier_score"]
+        ),
+        "cv_brier_skill_score": float(
+            metrics["cv_brier_skill_score"]
+        ),
+        "cv_expected_calibration_error": float(
+            metrics["cv_expected_calibration_error"]
         ),
         "roc_auc": float(metrics["roc_auc"]),
         "average_precision": float(metrics["avg_precision"]),
@@ -259,6 +332,10 @@ def log_mlflow_run(
         )
         mlflow.log_artifact(
             str(processed_dir / "threshold_evaluation.csv"),
+            artifact_path="reports",
+        )
+        mlflow.log_artifact(
+            str(processed_dir / "calibration_report.csv"),
             artifact_path="reports",
         )
 
@@ -345,6 +422,50 @@ def main() -> None:
         index=False,
     )
 
+    calibration_report_df = build_calibration_report(
+        y_development,
+        cv_probabilities,
+        CALIBRATION_BIN_COUNT,
+    )
+    calibration_report_df.to_csv(
+        processed_dir / "calibration_report.csv",
+        index=False,
+    )
+
+    cv_brier_score = brier_score_loss(
+        y_development,
+        cv_probabilities,
+    )
+    baseline_probabilities = np.full(
+        len(y_development),
+        y_development.mean(),
+    )
+    cv_baseline_brier_score = brier_score_loss(
+        y_development,
+        baseline_probabilities,
+    )
+    cv_brier_skill_score = (
+        1 - cv_brier_score / cv_baseline_brier_score
+    )
+    cv_expected_calibration_error = np.average(
+        calibration_report_df["absolute_calibration_gap"],
+        weights=calibration_report_df["sample_count"],
+    )
+
+    print(f"CV Brier score: {cv_brier_score:.4f}")
+    print(
+        "CV baseline Brier score: "
+        f"{cv_baseline_brier_score:.4f}"
+    )
+    print(
+        "CV Brier skill score: "
+        f"{cv_brier_skill_score:.4f}"
+    )
+    print(
+        "CV expected calibration error: "
+        f"{cv_expected_calibration_error:.4f}"
+    )
+
     cv_train_roc_auc_mean = cv_results["train_roc_auc"].mean()
     cv_roc_auc_mean = cv_results["test_roc_auc"].mean()
     cv_roc_auc_std = cv_results["test_roc_auc"].std()
@@ -406,6 +527,12 @@ def main() -> None:
         "cv_average_precision_mean": cv_average_precision_mean,
         "cv_average_precision_std": cv_average_precision_std,
         "cv_average_precision_gap": cv_average_precision_gap,
+        "cv_brier_score": cv_brier_score,
+        "cv_baseline_brier_score": cv_baseline_brier_score,
+        "cv_brier_skill_score": cv_brier_skill_score,
+        "cv_expected_calibration_error": (
+            cv_expected_calibration_error
+        ),
         "roc_auc": roc_auc_score(y_test, test_probabilities),
         "avg_precision": average_precision_score(y_test, test_probabilities),
         "accuracy": accuracy_score(y_test, test_predictions),
@@ -474,6 +601,7 @@ def main() -> None:
     print("Wrote:", processed_dir / "model_metrics.csv")
     print("Wrote:", processed_dir / "feature_importance.csv")
     print("Wrote:", processed_dir / "threshold_evaluation.csv")
+    print("Wrote:", processed_dir / "calibration_report.csv")
     print("Wrote:", exports_dir / "customer_risk_predictions.csv")
 
 
