@@ -12,7 +12,7 @@ from train_and_export import (
 )
 
 MODEL_NAME = "caliper-credit-risk"
-MODEL_ALIAS = "candidate"
+MODEL_ALIAS = "champion"
 
 
 def main() -> None:
