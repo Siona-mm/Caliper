@@ -14,7 +14,11 @@ from sklearn.metrics import (
     recall_score,
     roc_auc_score,
 )
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import (
+    StratifiedKFold,
+    cross_validate,
+    train_test_split,
+)
 
 RANDOM_STATE = 42
 TARGET = "default_next_month"
@@ -157,6 +161,14 @@ def log_mlflow_run(
     }
 
     evaluation_metrics = {
+        "cv_roc_auc_mean": float(metrics["cv_roc_auc_mean"]),
+        "cv_roc_auc_std": float(metrics["cv_roc_auc_std"]),
+        "cv_average_precision_mean": float(
+            metrics["cv_average_precision_mean"]
+        ),
+        "cv_average_precision_std": float(
+            metrics["cv_average_precision_std"]
+        ),
         "roc_auc": float(metrics["roc_auc"]),
         "average_precision": float(metrics["avg_precision"]),
         "accuracy": float(metrics["accuracy"]),
@@ -216,7 +228,7 @@ def main() -> None:
     X = model_df[feature_cols]
     y = model_df[TARGET].astype(int)
 
-    X_train, X_test, y_train, y_test = train_test_split(
+    X_development, X_test, y_development, y_test = train_test_split(
         X,
         y,
         test_size=TEST_SIZE,
@@ -232,7 +244,43 @@ def main() -> None:
         subsample=0.85,
         random_state=RANDOM_STATE,
     )
-    model.fit(X_train, y_train)
+
+    cross_validation = StratifiedKFold(
+        n_splits=5,
+        shuffle=True,
+        random_state=RANDOM_STATE,
+    )
+
+    cv_results = cross_validate(
+        model,
+        X_development,
+        y_development,
+        cv=cross_validation,
+        scoring={
+            "roc_auc": "roc_auc",
+            "average_precision": "average_precision",
+        },
+    )
+
+    cv_roc_auc_mean = cv_results["test_roc_auc"].mean()
+    cv_roc_auc_std = cv_results["test_roc_auc"].std()
+    cv_average_precision_mean = cv_results[
+        "test_average_precision"
+    ].mean()
+    cv_average_precision_std = cv_results[
+        "test_average_precision"
+    ].std()
+
+    print(
+        f"CV ROC AUC: {cv_roc_auc_mean:.4f} "
+        f"+/- {cv_roc_auc_std:.4f}"
+    )
+    print(
+        f"CV average precision: {cv_average_precision_mean:.4f} "
+        f"+/- {cv_average_precision_std:.4f}"
+    )
+
+    model.fit(X_development, y_development)
 
     test_probabilities = model.predict_proba(X_test)[:, 1]
     test_predictions = (test_probabilities >= CHOSEN_THRESHOLD).astype(int)
@@ -240,6 +288,10 @@ def main() -> None:
     metrics = {
         "model": "gradient_boosting_tuned",
         "threshold": CHOSEN_THRESHOLD,
+        "cv_roc_auc_mean": cv_roc_auc_mean,
+        "cv_roc_auc_std": cv_roc_auc_std,
+        "cv_average_precision_mean": cv_average_precision_mean,
+        "cv_average_precision_std": cv_average_precision_std,
         "roc_auc": roc_auc_score(y_test, test_probabilities),
         "avg_precision": average_precision_score(y_test, test_probabilities),
         "accuracy": accuracy_score(y_test, test_predictions),
@@ -300,7 +352,7 @@ def main() -> None:
     log_mlflow_run(
         model,
         metrics,
-        X_train,
+        X_development,
         processed_dir,
     )
 
