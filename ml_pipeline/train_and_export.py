@@ -161,13 +161,23 @@ def log_mlflow_run(
     }
 
     evaluation_metrics = {
+        "cv_train_roc_auc_mean": float(
+            metrics["cv_train_roc_auc_mean"]
+        ),
         "cv_roc_auc_mean": float(metrics["cv_roc_auc_mean"]),
         "cv_roc_auc_std": float(metrics["cv_roc_auc_std"]),
+        "cv_roc_auc_gap": float(metrics["cv_roc_auc_gap"]),
+        "cv_train_average_precision_mean": float(
+            metrics["cv_train_average_precision_mean"]
+        ),
         "cv_average_precision_mean": float(
             metrics["cv_average_precision_mean"]
         ),
         "cv_average_precision_std": float(
             metrics["cv_average_precision_std"]
+        ),
+        "cv_average_precision_gap": float(
+            metrics["cv_average_precision_gap"]
         ),
         "roc_auc": float(metrics["roc_auc"]),
         "average_precision": float(metrics["avg_precision"]),
@@ -260,24 +270,50 @@ def main() -> None:
             "roc_auc": "roc_auc",
             "average_precision": "average_precision",
         },
+        return_train_score=True,
     )
 
+    cv_train_roc_auc_mean = cv_results["train_roc_auc"].mean()
     cv_roc_auc_mean = cv_results["test_roc_auc"].mean()
     cv_roc_auc_std = cv_results["test_roc_auc"].std()
+    cv_roc_auc_gap = cv_train_roc_auc_mean - cv_roc_auc_mean
+
+    cv_train_average_precision_mean = cv_results[
+        "train_average_precision"
+    ].mean()
     cv_average_precision_mean = cv_results[
         "test_average_precision"
     ].mean()
     cv_average_precision_std = cv_results[
         "test_average_precision"
     ].std()
+    cv_average_precision_gap = (
+        cv_train_average_precision_mean
+        - cv_average_precision_mean
+    )
 
     print(
-        f"CV ROC AUC: {cv_roc_auc_mean:.4f} "
+        f"CV training ROC AUC: {cv_train_roc_auc_mean:.4f}"
+    )
+    print(
+        f"CV validation ROC AUC: {cv_roc_auc_mean:.4f} "
         f"+/- {cv_roc_auc_std:.4f}"
     )
     print(
-        f"CV average precision: {cv_average_precision_mean:.4f} "
+        f"CV ROC AUC gap: {cv_roc_auc_gap:.4f}"
+    )
+    print(
+        "CV training average precision: "
+        f"{cv_train_average_precision_mean:.4f}"
+    )
+    print(
+        "CV validation average precision: "
+        f"{cv_average_precision_mean:.4f} "
         f"+/- {cv_average_precision_std:.4f}"
+    )
+    print(
+        "CV average precision gap: "
+        f"{cv_average_precision_gap:.4f}"
     )
 
     model.fit(X_development, y_development)
@@ -288,10 +324,16 @@ def main() -> None:
     metrics = {
         "model": "gradient_boosting_tuned",
         "threshold": CHOSEN_THRESHOLD,
+        "cv_train_roc_auc_mean": cv_train_roc_auc_mean,
         "cv_roc_auc_mean": cv_roc_auc_mean,
         "cv_roc_auc_std": cv_roc_auc_std,
+        "cv_roc_auc_gap": cv_roc_auc_gap,
+        "cv_train_average_precision_mean": (
+            cv_train_average_precision_mean
+        ),
         "cv_average_precision_mean": cv_average_precision_mean,
         "cv_average_precision_std": cv_average_precision_std,
+        "cv_average_precision_gap": cv_average_precision_gap,
         "roc_auc": roc_auc_score(y_test, test_probabilities),
         "avg_precision": average_precision_score(y_test, test_probabilities),
         "accuracy": accuracy_score(y_test, test_predictions),
