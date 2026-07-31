@@ -9,6 +9,7 @@ from sklearn.ensemble import GradientBoostingClassifier
 from sklearn.metrics import (
     accuracy_score,
     average_precision_score,
+    confusion_matrix,
     f1_score,
     precision_score,
     recall_score,
@@ -16,6 +17,7 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import (
     StratifiedKFold,
+    cross_val_predict,
     cross_validate,
     train_test_split,
 )
@@ -23,6 +25,7 @@ from sklearn.model_selection import (
 RANDOM_STATE = 42
 TARGET = "default_next_month"
 CHOSEN_THRESHOLD = 0.25
+THRESHOLDS_TO_EVALUATE = [0.15, 0.20, 0.25, 0.30, 0.35]
 TEST_SIZE = 0.20
 MLFLOW_EXPERIMENT_NAME = "caliper-credit-risk"
 
@@ -134,6 +137,53 @@ def assign_recommendation(risk_band: str) -> str:
     return "Reject"
 
 
+def evaluate_thresholds(
+    y_true: pd.Series,
+    probabilities: np.ndarray,
+    thresholds: list[float],
+) -> pd.DataFrame:
+    results = []
+
+    for threshold in thresholds:
+        predictions = (probabilities >= threshold).astype(int)
+        true_negatives, false_positives, false_negatives, true_positives = (
+            confusion_matrix(
+                y_true,
+                predictions,
+                labels=[0, 1],
+            ).ravel()
+        )
+
+        results.append(
+            {
+                "threshold": threshold,
+                "accuracy": accuracy_score(y_true, predictions),
+                "precision": precision_score(
+                    y_true,
+                    predictions,
+                    zero_division=0,
+                ),
+                "recall": recall_score(
+                    y_true,
+                    predictions,
+                    zero_division=0,
+                ),
+                "f1": f1_score(
+                    y_true,
+                    predictions,
+                    zero_division=0,
+                ),
+                "predicted_default_count": int(predictions.sum()),
+                "true_positive_count": int(true_positives),
+                "false_positive_count": int(false_positives),
+                "false_negative_count": int(false_negatives),
+                "true_negative_count": int(true_negatives),
+            }
+        )
+
+    return pd.DataFrame(results)
+
+
 def log_mlflow_run(
     model: GradientBoostingClassifier,
     metrics: dict[str, str | float],
@@ -207,6 +257,10 @@ def log_mlflow_run(
             str(processed_dir / "feature_importance.csv"),
             artifact_path="reports",
         )
+        mlflow.log_artifact(
+            str(processed_dir / "threshold_evaluation.csv"),
+            artifact_path="reports",
+        )
 
         mlflow.sklearn.log_model(
             sk_model=model,
@@ -271,6 +325,24 @@ def main() -> None:
             "average_precision": "average_precision",
         },
         return_train_score=True,
+    )
+
+    cv_probabilities = cross_val_predict(
+        model,
+        X_development,
+        y_development,
+        cv=cross_validation,
+        method="predict_proba",
+    )[:, 1]
+
+    threshold_evaluation_df = evaluate_thresholds(
+        y_development,
+        cv_probabilities,
+        THRESHOLDS_TO_EVALUATE,
+    )
+    threshold_evaluation_df.to_csv(
+        processed_dir / "threshold_evaluation.csv",
+        index=False,
     )
 
     cv_train_roc_auc_mean = cv_results["train_roc_auc"].mean()
@@ -401,6 +473,7 @@ def main() -> None:
     print("Training complete.")
     print("Wrote:", processed_dir / "model_metrics.csv")
     print("Wrote:", processed_dir / "feature_importance.csv")
+    print("Wrote:", processed_dir / "threshold_evaluation.csv")
     print("Wrote:", exports_dir / "customer_risk_predictions.csv")
 
 
