@@ -84,7 +84,7 @@ def validate_predictions(predictions_df: pd.DataFrame) -> None:
 
 def main() -> None:
     project_dir = Path(__file__).resolve().parent
-    raw_path = project_dir / "data" / "raw" / "default of credit card clients.xls"
+    raw_path = project_dir / "data" / "raw" / "uci_credit_default.csv"
     output_path = project_dir / "data" / "exports" / "customer_risk_predictions.csv"
 
     model_uri = f"models:/{MODEL_NAME}@{MODEL_ALIAS}"
