@@ -24,6 +24,14 @@ with DAG(
         execution_timeout=timedelta(minutes=3),
     )
 
+    score_registered_model = BashOperator(
+        task_id="score_registered_model",
+        bash_command=f"python {ML_PIPELINE_PATH}/score_with_registered_model.py",
+        retries=1,
+        retry_delay=timedelta(minutes=1),
+        execution_timeout=timedelta(minutes=5),
+    )
+
     macro_adjustment = BashOperator(
         task_id="macro_adjustment",
         bash_command=f"python {ML_PIPELINE_PATH}/macro_adjustment.py",
@@ -54,6 +62,7 @@ with DAG(
     )
 
     download_macro_data >> validate_macro_freshness
+    score_registered_model >> validate_training_output
 
     [
         validate_macro_freshness,
