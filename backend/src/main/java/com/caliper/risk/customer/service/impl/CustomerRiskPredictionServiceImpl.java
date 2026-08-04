@@ -1,6 +1,7 @@
 package com.caliper.risk.customer.service.impl;
 
 import com.caliper.risk.customer.dto.CustomerRiskPredictionResponse;
+import com.caliper.risk.customer.dto.CustomerRiskPageResponse;
 import com.caliper.risk.customer.exception.CustomerNotFoundException;
 import com.caliper.risk.customer.mapper.CustomerRiskPredictionMapper;
 import com.caliper.risk.customer.model.CustomerRiskPrediction;
@@ -50,6 +51,32 @@ public class CustomerRiskPredictionServiceImpl implements CustomerRiskPrediction
                 .map(customerRiskPredictionMapper::toResponse)
                 .toList();
     }
+
+    @Override
+    public CustomerRiskPageResponse findCustomers(int page, int size) {
+        int normalizedPage = Math.max(page, 0);
+        int normalizedSize = normalizeLimit(size);
+        long totalCustomers = customerRiskPredictionRepository.countAll();
+        long offset = (long) normalizedPage * normalizedSize;
+        int totalPages = (int) (
+                (totalCustomers + normalizedSize - 1) / normalizedSize
+        );
+
+        List<CustomerRiskPredictionResponse> customers =
+                customerRiskPredictionRepository.findPage(normalizedSize, offset)
+                        .stream()
+                        .map(customerRiskPredictionMapper::toResponse)
+                        .toList();
+
+        return new CustomerRiskPageResponse(
+                customers,
+                normalizedPage,
+                normalizedSize,
+                totalCustomers,
+                totalPages
+        );
+    }
+
 
     private int normalizeLimit(int limit) {
         return Math.min(Math.max(limit, 1), 100);
