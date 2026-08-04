@@ -33,7 +33,9 @@ public class CustomerRiskPredictionController {
             @RequestParam(required = false) Integer minAge,
             @RequestParam(required = false) Integer maxAge,
             @RequestParam(required = false) Double minLimitBalance,
-            @RequestParam(required = false) Double maxLimitBalance
+            @RequestParam(required = false) Double maxLimitBalance,
+            @RequestParam(defaultValue = "probability") String sortBy,
+            @RequestParam(defaultValue = "desc") String sortDirection
     ) {
         CustomerRiskFilter filter = new CustomerRiskFilter(
                 riskBand,
@@ -49,7 +51,9 @@ public class CustomerRiskPredictionController {
         return customerRiskPredictionService.findCustomers(
                 page,
                 size,
-                filter
+                filter,
+                sortBy,
+                sortDirection
         );
     }
 
