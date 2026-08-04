@@ -17,6 +17,8 @@ public interface CustomerRiskPredictionService {
     CustomerRiskPageResponse findCustomers(
             int page,
             int size,
-            CustomerRiskFilter filter
+            CustomerRiskFilter filter,
+            String sortBy,
+            String sortDirection
     );
 }
