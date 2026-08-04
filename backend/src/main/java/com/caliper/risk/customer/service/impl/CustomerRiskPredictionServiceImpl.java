@@ -53,17 +53,30 @@ public class CustomerRiskPredictionServiceImpl implements CustomerRiskPrediction
     }
 
     @Override
-    public CustomerRiskPageResponse findCustomers(int page, int size) {
+    public CustomerRiskPageResponse findCustomers(
+            int page,
+            int size,
+            String riskBand
+    ) {
         int normalizedPage = Math.max(page, 0);
         int normalizedSize = normalizeLimit(size);
-        long totalCustomers = customerRiskPredictionRepository.countAll();
+        String normalizedRiskBand =
+                riskBand == null || riskBand.isBlank()
+                        ? null
+                        : riskBand.trim();
+        long totalCustomers =
+                customerRiskPredictionRepository.countAll(normalizedRiskBand);
         long offset = (long) normalizedPage * normalizedSize;
         int totalPages = (int) (
                 (totalCustomers + normalizedSize - 1) / normalizedSize
         );
 
         List<CustomerRiskPredictionResponse> customers =
-                customerRiskPredictionRepository.findPage(normalizedSize, offset)
+                customerRiskPredictionRepository.findPage(
+                                normalizedRiskBand,
+                                normalizedSize,
+                                offset
+                        )
                         .stream()
                         .map(customerRiskPredictionMapper::toResponse)
                         .toList();
