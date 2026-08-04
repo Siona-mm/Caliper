@@ -95,6 +95,25 @@ class ApiDatabaseIntegrationTest {
     }
 
     @Test
+    void filtersPaginatedCustomersByRiskBand() throws Exception {
+        mockMvc.perform(
+                        get("/api/risk/customers")
+                                .param("page", "0")
+                                .param("size", "5")
+                                .param("riskBand", "Critical")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.customers.length()").value(5))
+                .andExpect(jsonPath("$.customers[*].macroAdjustedRiskBand").value(
+                        everyItem(is("Critical"))
+                ))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(5))
+                .andExpect(jsonPath("$.totalCustomers").value(3981))
+                .andExpect(jsonPath("$.totalPages").value(797));
+    }
+
+    @Test
     void usesDefaultCustomerPagination() throws Exception {
         mockMvc.perform(get("/api/risk/customers"))
                 .andExpect(status().isOk())
