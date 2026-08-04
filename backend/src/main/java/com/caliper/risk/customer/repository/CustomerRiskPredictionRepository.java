@@ -1,20 +1,27 @@
 package com.caliper.risk.customer.repository;
 
+import com.caliper.risk.customer.model.CustomerRiskFilter;
 import com.caliper.risk.customer.model.CustomerRiskPrediction;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.List;
 
 @Repository
 public class CustomerRiskPredictionRepository {
 
     private final JdbcTemplate jdbcTemplate;
+    private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
 
     public CustomerRiskPredictionRepository(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
+        this.namedParameterJdbcTemplate =
+                new NamedParameterJdbcTemplate(jdbcTemplate);
     }
 
     public List<CustomerRiskPrediction> findTopRiskCustomers(int limit) {
@@ -142,7 +149,11 @@ public class CustomerRiskPredictionRepository {
         );
     }
 
-    public List<CustomerRiskPrediction> findPage(String riskBand, int size, long offset) {
+    public List<CustomerRiskPrediction> findPage(
+            CustomerRiskFilter filter,
+            int size,
+            long offset
+    ) {
         String sql = """
                 select
                     customer_id,
@@ -164,36 +175,120 @@ public class CustomerRiskPredictionRepository {
                     mild_stress_default_probability,
                     severe_stress_default_probability
                 from analytics.fact_customer_risk_prediction
-                where (cast(? as text) is null or macro_adjusted_risk_band = ?)
+                where (
+                    :riskBand is null
+                    or macro_adjusted_risk_band = :riskBand
+                )
+                and (
+                    :recommendation is null
+                    or macro_adjusted_recommendation = :recommendation
+                )
+                and (
+                    :minProbability is null
+                    or macro_adjusted_default_probability >= :minProbability
+                )
+                and (
+                    :maxProbability is null
+                    or macro_adjusted_default_probability <= :maxProbability
+                )
+                and (:minAge is null or age >= :minAge)
+                and (:maxAge is null or age <= :maxAge)
+                and (
+                    :minLimitBalance is null
+                    or limit_bal >= :minLimitBalance
+                )
+                and (
+                    :maxLimitBalance is null
+                    or limit_bal <= :maxLimitBalance
+                )
                 order by macro_adjusted_default_probability desc, customer_id
-                limit ?
-                offset ?
+                limit :size
+                offset :offset
                 """;
 
-        return jdbcTemplate.query(
+        MapSqlParameterSource parameters = filterParameters(filter)
+                .addValue("size", size, Types.INTEGER)
+                .addValue("offset", offset, Types.BIGINT);
+
+        return namedParameterJdbcTemplate.query(
                 sql,
-                this::toCustomerRiskPrediction,
-                riskBand,
-                riskBand,
-                size,
-                offset
+                parameters,
+                this::toCustomerRiskPrediction
         );
     }
 
-    public long countAll(String riskBand) {
+    public long countAll(CustomerRiskFilter filter) {
         String sql = """
                 select count(*)
                 from analytics.fact_customer_risk_prediction
-                where (cast(? as text) is null or macro_adjusted_risk_band = ?)
+                where (
+                    :riskBand is null
+                    or macro_adjusted_risk_band = :riskBand
+                )
+                and (
+                    :recommendation is null
+                    or macro_adjusted_recommendation = :recommendation
+                )
+                and (
+                    :minProbability is null
+                    or macro_adjusted_default_probability >= :minProbability
+                )
+                and (
+                    :maxProbability is null
+                    or macro_adjusted_default_probability <= :maxProbability
+                )
+                and (:minAge is null or age >= :minAge)
+                and (:maxAge is null or age <= :maxAge)
+                and (
+                    :minLimitBalance is null
+                    or limit_bal >= :minLimitBalance
+                )
+                and (
+                    :maxLimitBalance is null
+                    or limit_bal <= :maxLimitBalance
+                )
                 """;
 
-        Long count = jdbcTemplate.queryForObject(
+        Long count = namedParameterJdbcTemplate.queryForObject(
                 sql,
-                Long.class,
-                riskBand,
-                riskBand
+                filterParameters(filter),
+                Long.class
         );
 
         return count == null ? 0 : count;
+    }
+
+    private MapSqlParameterSource filterParameters(
+            CustomerRiskFilter filter
+    ) {
+        return new MapSqlParameterSource()
+                .addValue("riskBand", filter.getRiskBand(), Types.VARCHAR)
+                .addValue(
+                        "recommendation",
+                        filter.getRecommendation(),
+                        Types.VARCHAR
+                )
+                .addValue(
+                        "minProbability",
+                        filter.getMinProbability(),
+                        Types.DOUBLE
+                )
+                .addValue(
+                        "maxProbability",
+                        filter.getMaxProbability(),
+                        Types.DOUBLE
+                )
+                .addValue("minAge", filter.getMinAge(), Types.INTEGER)
+                .addValue("maxAge", filter.getMaxAge(), Types.INTEGER)
+                .addValue(
+                        "minLimitBalance",
+                        filter.getMinLimitBalance(),
+                        Types.DOUBLE
+                )
+                .addValue(
+                        "maxLimitBalance",
+                        filter.getMaxLimitBalance(),
+                        Types.DOUBLE
+                );
     }
 }
