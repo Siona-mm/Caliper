@@ -2,6 +2,7 @@ package com.caliper.risk.customer.controller;
 
 import com.caliper.risk.customer.dto.CustomerRiskPageResponse;
 import com.caliper.risk.customer.dto.CustomerRiskPredictionResponse;
+import com.caliper.risk.customer.model.CustomerRiskFilter;
 import com.caliper.risk.customer.service.CustomerRiskPredictionService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,9 +26,31 @@ public class CustomerRiskPredictionController {
     public CustomerRiskPageResponse findCustomers(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "25") int size,
-            @RequestParam(required = false) String riskBand
+            @RequestParam(required = false) String riskBand,
+            @RequestParam(required = false) String recommendation,
+            @RequestParam(required = false) Double minProbability,
+            @RequestParam(required = false) Double maxProbability,
+            @RequestParam(required = false) Integer minAge,
+            @RequestParam(required = false) Integer maxAge,
+            @RequestParam(required = false) Double minLimitBalance,
+            @RequestParam(required = false) Double maxLimitBalance
     ) {
-        return customerRiskPredictionService.findCustomers(page, size, riskBand);
+        CustomerRiskFilter filter = new CustomerRiskFilter(
+                riskBand,
+                recommendation,
+                minProbability,
+                maxProbability,
+                minAge,
+                maxAge,
+                minLimitBalance,
+                maxLimitBalance
+        );
+
+        return customerRiskPredictionService.findCustomers(
+                page,
+                size,
+                filter
+        );
     }
 
     @GetMapping("/api/risk/customers/high-risk")
