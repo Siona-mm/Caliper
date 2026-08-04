@@ -3,13 +3,16 @@ package com.caliper.risk.customer.service.impl;
 import com.caliper.risk.customer.dto.CustomerRiskPredictionResponse;
 import com.caliper.risk.customer.dto.CustomerRiskPageResponse;
 import com.caliper.risk.customer.exception.CustomerNotFoundException;
+import com.caliper.risk.customer.exception.InvalidCustomerFilterException;
 import com.caliper.risk.customer.mapper.CustomerRiskPredictionMapper;
+import com.caliper.risk.customer.model.CustomerRiskFilter;
 import com.caliper.risk.customer.model.CustomerRiskPrediction;
 import com.caliper.risk.customer.repository.CustomerRiskPredictionRepository;
 import com.caliper.risk.customer.service.CustomerRiskPredictionService;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Locale;
 
 @Service
 public class CustomerRiskPredictionServiceImpl implements CustomerRiskPredictionService {
@@ -56,16 +59,13 @@ public class CustomerRiskPredictionServiceImpl implements CustomerRiskPrediction
     public CustomerRiskPageResponse findCustomers(
             int page,
             int size,
-            String riskBand
+            CustomerRiskFilter filter
     ) {
         int normalizedPage = Math.max(page, 0);
         int normalizedSize = normalizeLimit(size);
-        String normalizedRiskBand =
-                riskBand == null || riskBand.isBlank()
-                        ? null
-                        : riskBand.trim();
+        CustomerRiskFilter normalizedFilter = normalizeFilter(filter);
         long totalCustomers =
-                customerRiskPredictionRepository.countAll(normalizedRiskBand);
+                customerRiskPredictionRepository.countAll(normalizedFilter);
         long offset = (long) normalizedPage * normalizedSize;
         int totalPages = (int) (
                 (totalCustomers + normalizedSize - 1) / normalizedSize
@@ -73,7 +73,7 @@ public class CustomerRiskPredictionServiceImpl implements CustomerRiskPrediction
 
         List<CustomerRiskPredictionResponse> customers =
                 customerRiskPredictionRepository.findPage(
-                                normalizedRiskBand,
+                                normalizedFilter,
                                 normalizedSize,
                                 offset
                         )
@@ -90,6 +90,130 @@ public class CustomerRiskPredictionServiceImpl implements CustomerRiskPrediction
         );
     }
 
+    private CustomerRiskFilter normalizeFilter(
+            CustomerRiskFilter filter
+    ) {
+        String riskBand = normalizeRiskBand(filter.getRiskBand());
+        String recommendation = normalizeRecommendation(
+                filter.getRecommendation()
+        );
+
+        validateProbability("minProbability", filter.getMinProbability());
+        validateProbability("maxProbability", filter.getMaxProbability());
+        validateRange(
+                "probability",
+                filter.getMinProbability(),
+                filter.getMaxProbability()
+        );
+
+        validateAge("minAge", filter.getMinAge());
+        validateAge("maxAge", filter.getMaxAge());
+        validateRange("age", filter.getMinAge(), filter.getMaxAge());
+
+        validateLimitBalance(
+                "minLimitBalance",
+                filter.getMinLimitBalance()
+        );
+        validateLimitBalance(
+                "maxLimitBalance",
+                filter.getMaxLimitBalance()
+        );
+        validateRange(
+                "limit balance",
+                filter.getMinLimitBalance(),
+                filter.getMaxLimitBalance()
+        );
+
+        return new CustomerRiskFilter(
+                riskBand,
+                recommendation,
+                filter.getMinProbability(),
+                filter.getMaxProbability(),
+                filter.getMinAge(),
+                filter.getMaxAge(),
+                filter.getMinLimitBalance(),
+                filter.getMaxLimitBalance()
+        );
+    }
+
+    private String normalizeRiskBand(String riskBand) {
+        if (riskBand == null || riskBand.isBlank()) {
+            return null;
+        }
+
+        return switch (riskBand.trim().toLowerCase(Locale.ROOT)) {
+            case "low" -> "Low";
+            case "medium" -> "Medium";
+            case "high" -> "High";
+            case "critical" -> "Critical";
+            default -> throw new InvalidCustomerFilterException(
+                    "riskBand must be Low, Medium, High, or Critical"
+            );
+        };
+    }
+
+    private String normalizeRecommendation(String recommendation) {
+        if (recommendation == null || recommendation.isBlank()) {
+            return null;
+        }
+
+        return switch (
+                recommendation.trim().toLowerCase(Locale.ROOT)
+        ) {
+            case "approve" -> "Approve";
+            case "review" -> "Review";
+            case "reject" -> "Reject";
+            default -> throw new InvalidCustomerFilterException(
+                    "recommendation must be Approve, Review, or Reject"
+            );
+        };
+    }
+
+    private void validateProbability(String name, Double value) {
+        if (
+                value != null
+                && (
+                    !Double.isFinite(value)
+                    || value < 0
+                    || value > 1
+                )
+        ) {
+            throw new InvalidCustomerFilterException(
+                    name + " must be between 0 and 1"
+            );
+        }
+    }
+
+    private void validateAge(String name, Integer value) {
+        if (value != null && (value < 0 || value > 120)) {
+            throw new InvalidCustomerFilterException(
+                    name + " must be between 0 and 120"
+            );
+        }
+    }
+
+    private void validateLimitBalance(String name, Double value) {
+        if (
+                value != null
+                && (!Double.isFinite(value) || value < 0)
+        ) {
+            throw new InvalidCustomerFilterException(
+                    name + " must be zero or greater"
+            );
+        }
+    }
+
+    private <T extends Comparable<T>> void validateRange(
+            String name,
+            T minimum,
+            T maximum
+    ) {
+        if (minimum != null && maximum != null && minimum.compareTo(maximum) > 0) {
+            throw new InvalidCustomerFilterException(
+                    "minimum " + name + " cannot exceed maximum " + name
+            );
+        }
+    }
 
     private int normalizeLimit(int limit) {
         return Math.min(Math.max(limit, 1), 100);
