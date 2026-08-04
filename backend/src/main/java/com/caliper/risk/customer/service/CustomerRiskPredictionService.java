@@ -13,5 +13,9 @@ public interface CustomerRiskPredictionService {
 
     CustomerRiskPredictionResponse findByCustomerId(int customerId);
 
-    CustomerRiskPageResponse findCustomers(int page, int size);
+    CustomerRiskPageResponse findCustomers(
+            int page,
+            int size,
+            String riskBand
+    );
 }

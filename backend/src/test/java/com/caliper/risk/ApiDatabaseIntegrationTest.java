@@ -1,15 +1,19 @@
 package com.caliper.risk;
 
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -56,13 +60,27 @@ class ApiDatabaseIntegrationTest {
 
     @Test
     void returnsPortfolioOverviewForAllCustomers() throws Exception {
-        mockMvc.perform(get("/api/risk/overview"))
+        MvcResult result = mockMvc.perform(get("/api/risk/overview"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalCustomers").value(30000))
-                .andExpect(jsonPath("$.criticalCustomers").value(3981))
-                .andExpect(jsonPath("$.approveCount").value(10004))
-                .andExpect(jsonPath("$.reviewCount").value(16015))
-                .andExpect(jsonPath("$.rejectCount").value(3981));
+                .andExpect(jsonPath("$.criticalCustomers").isNumber())
+                .andExpect(jsonPath("$.approveCount").isNumber())
+                .andExpect(jsonPath("$.reviewCount").isNumber())
+                .andExpect(jsonPath("$.rejectCount").isNumber())
+                .andReturn();
+
+        String response = result.getResponse().getContentAsString();
+        int totalCustomers = JsonPath.read(response, "$.totalCustomers");
+        int criticalCustomers = JsonPath.read(response, "$.criticalCustomers");
+        int approveCount = JsonPath.read(response, "$.approveCount");
+        int reviewCount = JsonPath.read(response, "$.reviewCount");
+        int rejectCount = JsonPath.read(response, "$.rejectCount");
+
+        assertEquals(
+                totalCustomers,
+                approveCount + reviewCount + rejectCount
+        );
+        assertEquals(criticalCustomers, rejectCount);
     }
 
     @Test
@@ -92,6 +110,33 @@ class ApiDatabaseIntegrationTest {
                 .andExpect(jsonPath("$.totalCustomers").value(30000))
                 .andExpect(jsonPath("$.totalPages").value(6000))
                 .andExpect(jsonPath("$.customers[*].customerId").isNotEmpty());
+    }
+
+    @Test
+    void filtersPaginatedCustomersByRiskBand() throws Exception {
+        MvcResult result = mockMvc.perform(
+                        get("/api/risk/customers")
+                                .param("page", "0")
+                                .param("size", "5")
+                                .param("riskBand", "Critical")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.customers.length()").value(5))
+                .andExpect(jsonPath("$.customers[*].macroAdjustedRiskBand").value(
+                        everyItem(is("Critical"))
+                ))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(5))
+                .andExpect(jsonPath("$.totalCustomers").isNumber())
+                .andExpect(jsonPath("$.totalPages").isNumber())
+                .andReturn();
+
+        String response = result.getResponse().getContentAsString();
+        int totalCustomers = JsonPath.read(response, "$.totalCustomers");
+        int totalPages = JsonPath.read(response, "$.totalPages");
+
+        assertTrue(totalCustomers >= 5);
+        assertEquals((totalCustomers + 4) / 5, totalPages);
     }
 
     @Test

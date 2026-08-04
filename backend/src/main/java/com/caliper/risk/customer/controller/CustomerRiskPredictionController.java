@@ -24,9 +24,10 @@ public class CustomerRiskPredictionController {
     @GetMapping("/api/risk/customers")
     public CustomerRiskPageResponse findCustomers(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "25") int size
+            @RequestParam(defaultValue = "25") int size,
+            @RequestParam(required = false) String riskBand
     ) {
-        return customerRiskPredictionService.findCustomers(page, size);
+        return customerRiskPredictionService.findCustomers(page, size, riskBand);
     }
 
     @GetMapping("/api/risk/customers/high-risk")
