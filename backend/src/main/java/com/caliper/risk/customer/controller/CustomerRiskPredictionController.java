@@ -1,5 +1,6 @@
 package com.caliper.risk.customer.controller;
 
+import com.caliper.risk.customer.dto.CustomerRiskPageResponse;
 import com.caliper.risk.customer.dto.CustomerRiskPredictionResponse;
 import com.caliper.risk.customer.service.CustomerRiskPredictionService;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,6 +19,14 @@ public class CustomerRiskPredictionController {
             CustomerRiskPredictionService customerRiskPredictionService
     ) {
         this.customerRiskPredictionService = customerRiskPredictionService;
+    }
+
+    @GetMapping("/api/risk/customers")
+    public CustomerRiskPageResponse findCustomers(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "25") int size
+    ) {
+        return customerRiskPredictionService.findCustomers(page, size);
     }
 
     @GetMapping("/api/risk/customers/high-risk")
