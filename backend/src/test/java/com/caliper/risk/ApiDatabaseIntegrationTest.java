@@ -9,6 +9,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.util.List;
+
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.everyItem;
@@ -253,6 +255,102 @@ class ApiDatabaseIntegrationTest {
     }
 
     @Test
+    void sortsCustomersByProbabilityDescendingByDefault() throws Exception {
+        MvcResult result = mockMvc.perform(
+                        get("/api/risk/customers")
+                                .param("size", "5")
+                )
+                .andExpect(status().isOk())
+                .andReturn();
+
+        List<Number> probabilities = JsonPath.read(
+                result.getResponse().getContentAsString(),
+                "$.customers[*].macroAdjustedDefaultProbability"
+        );
+
+        assertNonIncreasing(probabilities);
+    }
+
+    @Test
+    void sortsCustomersByCustomerIdAscending() throws Exception {
+        MvcResult result = mockMvc.perform(
+                        get("/api/risk/customers")
+                                .param("size", "5")
+                                .param("sortBy", "customerId")
+                                .param("sortDirection", "asc")
+                )
+                .andExpect(status().isOk())
+                .andReturn();
+
+        List<Integer> customerIds = JsonPath.read(
+                result.getResponse().getContentAsString(),
+                "$.customers[*].customerId"
+        );
+
+        assertEquals(List.of(1, 2, 3, 4, 5), customerIds);
+    }
+
+    @Test
+    void sortsFilteredCustomersByAgeAscending() throws Exception {
+        MvcResult result = mockMvc.perform(
+                        get("/api/risk/customers")
+                                .param("size", "25")
+                                .param("riskBand", "Critical")
+                                .param("sortBy", "age")
+                                .param("sortDirection", "asc")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(
+                        "$.customers[*].macroAdjustedRiskBand"
+                ).value(everyItem(is("Critical"))))
+                .andReturn();
+
+        List<Number> ages = JsonPath.read(
+                result.getResponse().getContentAsString(),
+                "$.customers[*].age"
+        );
+
+        assertNonDecreasing(ages);
+    }
+
+    @Test
+    void sortsCustomersByLimitBalanceDescending() throws Exception {
+        MvcResult result = mockMvc.perform(
+                        get("/api/risk/customers")
+                                .param("size", "25")
+                                .param("sortBy", "limitBalance")
+                                .param("sortDirection", "desc")
+                )
+                .andExpect(status().isOk())
+                .andReturn();
+
+        List<Number> limitBalances = JsonPath.read(
+                result.getResponse().getContentAsString(),
+                "$.customers[*].limitBal"
+        );
+
+        assertNonIncreasing(limitBalances);
+    }
+
+    @Test
+    void rejectsUnknownCustomerSortField() throws Exception {
+        mockMvc.perform(
+                        get("/api/risk/customers")
+                                .param("sortBy", "unknown")
+                )
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rejectsUnknownCustomerSortDirection() throws Exception {
+        mockMvc.perform(
+                        get("/api/risk/customers")
+                                .param("sortDirection", "sideways")
+                )
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void rejectsUnknownCustomerRiskBand() throws Exception {
         mockMvc.perform(
                         get("/api/risk/customers")
@@ -406,5 +504,23 @@ class ApiDatabaseIntegrationTest {
                 .andExpect(jsonPath("$[*].macroAdjustedRiskBand").value(
                         everyItem(is("Critical"))
                 ));
+    }
+
+    private void assertNonDecreasing(List<Number> values) {
+        for (int index = 1; index < values.size(); index++) {
+            assertTrue(
+                    values.get(index - 1).doubleValue()
+                    <= values.get(index).doubleValue()
+            );
+        }
+    }
+
+    private void assertNonIncreasing(List<Number> values) {
+        for (int index = 1; index < values.size(); index++) {
+            assertTrue(
+                    values.get(index - 1).doubleValue()
+                    >= values.get(index).doubleValue()
+            );
+        }
     }
 }
