@@ -2,6 +2,8 @@ package com.caliper.risk.customer.repository;
 
 import com.caliper.risk.customer.model.CustomerRiskFilter;
 import com.caliper.risk.customer.model.CustomerRiskPrediction;
+import com.caliper.risk.customer.model.CustomerRiskSortDirection;
+import com.caliper.risk.customer.model.CustomerRiskSortField;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -152,8 +154,13 @@ public class CustomerRiskPredictionRepository {
     public List<CustomerRiskPrediction> findPage(
             CustomerRiskFilter filter,
             int size,
-            long offset
+            long offset,
+            CustomerRiskSortField sortField,
+            CustomerRiskSortDirection sortDirection
     ) {
+        String tieBreaker = sortField == CustomerRiskSortField.CUSTOMER_ID
+                ? ""
+                : ", customer_id asc";
         String sql = """
                 select
                     customer_id,
@@ -201,10 +208,14 @@ public class CustomerRiskPredictionRepository {
                     :maxLimitBalance is null
                     or limit_bal <= :maxLimitBalance
                 )
-                order by macro_adjusted_default_probability desc, customer_id
+                order by %s %s%s
                 limit :size
                 offset :offset
-                """;
+                """.formatted(
+                        sortField.getSqlColumn(),
+                        sortDirection.getSqlKeyword(),
+                        tieBreaker
+                );
 
         MapSqlParameterSource parameters = filterParameters(filter)
                 .addValue("size", size, Types.INTEGER)

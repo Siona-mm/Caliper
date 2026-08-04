@@ -4,9 +4,12 @@ import com.caliper.risk.customer.dto.CustomerRiskPredictionResponse;
 import com.caliper.risk.customer.dto.CustomerRiskPageResponse;
 import com.caliper.risk.customer.exception.CustomerNotFoundException;
 import com.caliper.risk.customer.exception.InvalidCustomerFilterException;
+import com.caliper.risk.customer.exception.InvalidCustomerSortException;
 import com.caliper.risk.customer.mapper.CustomerRiskPredictionMapper;
 import com.caliper.risk.customer.model.CustomerRiskFilter;
 import com.caliper.risk.customer.model.CustomerRiskPrediction;
+import com.caliper.risk.customer.model.CustomerRiskSortDirection;
+import com.caliper.risk.customer.model.CustomerRiskSortField;
 import com.caliper.risk.customer.repository.CustomerRiskPredictionRepository;
 import com.caliper.risk.customer.service.CustomerRiskPredictionService;
 import org.springframework.stereotype.Service;
@@ -59,11 +62,17 @@ public class CustomerRiskPredictionServiceImpl implements CustomerRiskPrediction
     public CustomerRiskPageResponse findCustomers(
             int page,
             int size,
-            CustomerRiskFilter filter
+            CustomerRiskFilter filter,
+            String sortBy,
+            String sortDirection
     ) {
         int normalizedPage = Math.max(page, 0);
         int normalizedSize = normalizeLimit(size);
         CustomerRiskFilter normalizedFilter = normalizeFilter(filter);
+        CustomerRiskSortField normalizedSortField =
+                normalizeSortField(sortBy);
+        CustomerRiskSortDirection normalizedSortDirection =
+                normalizeSortDirection(sortDirection);
         long totalCustomers =
                 customerRiskPredictionRepository.countAll(normalizedFilter);
         long offset = (long) normalizedPage * normalizedSize;
@@ -75,7 +84,9 @@ public class CustomerRiskPredictionServiceImpl implements CustomerRiskPrediction
                 customerRiskPredictionRepository.findPage(
                                 normalizedFilter,
                                 normalizedSize,
-                                offset
+                                offset,
+                                normalizedSortField,
+                                normalizedSortDirection
                         )
                         .stream()
                         .map(customerRiskPredictionMapper::toResponse)
@@ -88,6 +99,41 @@ public class CustomerRiskPredictionServiceImpl implements CustomerRiskPrediction
                 totalCustomers,
                 totalPages
         );
+    }
+
+    private CustomerRiskSortField normalizeSortField(String sortBy) {
+        if (sortBy == null || sortBy.isBlank()) {
+            return CustomerRiskSortField.PROBABILITY;
+        }
+
+        return switch (sortBy.trim().toLowerCase(Locale.ROOT)) {
+            case "probability" -> CustomerRiskSortField.PROBABILITY;
+            case "customerid" -> CustomerRiskSortField.CUSTOMER_ID;
+            case "age" -> CustomerRiskSortField.AGE;
+            case "limitbalance" -> CustomerRiskSortField.LIMIT_BALANCE;
+            default -> throw new InvalidCustomerSortException(
+                    "sortBy must be probability, customerId, age, "
+                    + "or limitBalance"
+            );
+        };
+    }
+
+    private CustomerRiskSortDirection normalizeSortDirection(
+            String sortDirection
+    ) {
+        if (sortDirection == null || sortDirection.isBlank()) {
+            return CustomerRiskSortDirection.DESC;
+        }
+
+        return switch (
+                sortDirection.trim().toLowerCase(Locale.ROOT)
+        ) {
+            case "asc" -> CustomerRiskSortDirection.ASC;
+            case "desc" -> CustomerRiskSortDirection.DESC;
+            default -> throw new InvalidCustomerSortException(
+                    "sortDirection must be asc or desc"
+            );
+        };
     }
 
     private CustomerRiskFilter normalizeFilter(
