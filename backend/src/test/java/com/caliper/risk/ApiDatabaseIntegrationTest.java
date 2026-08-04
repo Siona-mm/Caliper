@@ -9,9 +9,12 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.lessThanOrEqualTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -115,10 +118,10 @@ class ApiDatabaseIntegrationTest {
     @Test
     void filtersPaginatedCustomersByRiskBand() throws Exception {
         MvcResult result = mockMvc.perform(
-                        get("/api/risk/customers")
-                                .param("page", "0")
-                                .param("size", "5")
-                                .param("riskBand", "Critical")
+                                get("/api/risk/customers")
+                                        .param("page", "0")
+                                        .param("size", "5")
+                                .param("riskBand", "critical")
                 )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.customers.length()").value(5))
@@ -137,6 +140,162 @@ class ApiDatabaseIntegrationTest {
 
         assertTrue(totalCustomers >= 5);
         assertEquals((totalCustomers + 4) / 5, totalPages);
+    }
+
+    @Test
+    void filtersPaginatedCustomersByRecommendation() throws Exception {
+        mockMvc.perform(
+                        get("/api/risk/customers")
+                                .param("size", "5")
+                                .param("recommendation", "Review")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.customers.length()").value(5))
+                .andExpect(jsonPath(
+                        "$.customers[*].macroAdjustedRecommendation"
+                ).value(everyItem(is("Review"))));
+    }
+
+    @Test
+    void filtersPaginatedCustomersByProbabilityRange() throws Exception {
+        mockMvc.perform(
+                        get("/api/risk/customers")
+                                .param("size", "5")
+                                .param("minProbability", "0.5")
+                                .param("maxProbability", "0.7")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.customers.length()").value(5))
+                .andExpect(jsonPath(
+                        "$.customers[*].macroAdjustedDefaultProbability"
+                ).value(everyItem(allOf(
+                        greaterThanOrEqualTo(0.5),
+                        lessThanOrEqualTo(0.7)
+                ))));
+    }
+
+    @Test
+    void filtersPaginatedCustomersByAgeRange() throws Exception {
+        mockMvc.perform(
+                        get("/api/risk/customers")
+                                .param("size", "5")
+                                .param("minAge", "30")
+                                .param("maxAge", "40")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.customers.length()").value(5))
+                .andExpect(jsonPath("$.customers[*].age").value(
+                        everyItem(allOf(
+                                greaterThanOrEqualTo(30),
+                                lessThanOrEqualTo(40)
+                        ))
+                ));
+    }
+
+    @Test
+    void filtersPaginatedCustomersByLimitBalanceRange() throws Exception {
+        mockMvc.perform(
+                        get("/api/risk/customers")
+                                .param("size", "5")
+                                .param("minLimitBalance", "100000")
+                                .param("maxLimitBalance", "200000")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.customers.length()").value(5))
+                .andExpect(jsonPath("$.customers[*].limitBal").value(
+                        everyItem(allOf(
+                                greaterThanOrEqualTo(100000.0),
+                                lessThanOrEqualTo(200000.0)
+                        ))
+                ));
+    }
+
+    @Test
+    void combinesCustomerRiskFilters() throws Exception {
+        mockMvc.perform(
+                        get("/api/risk/customers")
+                                .param("size", "5")
+                                .param("riskBand", "Critical")
+                                .param("recommendation", "Reject")
+                                .param("minProbability", "0.5")
+                                .param("maxProbability", "0.9")
+                                .param("minAge", "30")
+                                .param("maxAge", "60")
+                                .param("minLimitBalance", "100000")
+                                .param("maxLimitBalance", "500000")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.customers.length()").value(5))
+                .andExpect(jsonPath(
+                        "$.customers[*].macroAdjustedRiskBand"
+                ).value(everyItem(is("Critical"))))
+                .andExpect(jsonPath(
+                        "$.customers[*].macroAdjustedRecommendation"
+                ).value(everyItem(is("Reject"))))
+                .andExpect(jsonPath(
+                        "$.customers[*].macroAdjustedDefaultProbability"
+                ).value(everyItem(allOf(
+                        greaterThanOrEqualTo(0.5),
+                        lessThanOrEqualTo(0.9)
+                ))))
+                .andExpect(jsonPath("$.customers[*].age").value(
+                        everyItem(allOf(
+                                greaterThanOrEqualTo(30),
+                                lessThanOrEqualTo(60)
+                        ))
+                ))
+                .andExpect(jsonPath("$.customers[*].limitBal").value(
+                        everyItem(allOf(
+                                greaterThanOrEqualTo(100000.0),
+                                lessThanOrEqualTo(500000.0)
+                        ))
+                ));
+    }
+
+    @Test
+    void rejectsUnknownCustomerRiskBand() throws Exception {
+        mockMvc.perform(
+                        get("/api/risk/customers")
+                                .param("riskBand", "Unknown")
+                )
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rejectsUnknownCustomerRecommendation() throws Exception {
+        mockMvc.perform(
+                        get("/api/risk/customers")
+                                .param("recommendation", "Unknown")
+                )
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rejectsReversedCustomerProbabilityRange() throws Exception {
+        mockMvc.perform(
+                        get("/api/risk/customers")
+                                .param("minProbability", "0.8")
+                                .param("maxProbability", "0.2")
+                )
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rejectsInvalidCustomerAge() throws Exception {
+        mockMvc.perform(
+                        get("/api/risk/customers")
+                                .param("minAge", "-1")
+                )
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rejectsNegativeCustomerLimitBalance() throws Exception {
+        mockMvc.perform(
+                        get("/api/risk/customers")
+                                .param("minLimitBalance", "-1")
+                )
+                .andExpect(status().isBadRequest());
     }
 
     @Test
