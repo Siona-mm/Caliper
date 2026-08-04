@@ -142,7 +142,7 @@ public class CustomerRiskPredictionRepository {
         );
     }
 
-    public List<CustomerRiskPrediction> findPage(int size, long offset) {
+    public List<CustomerRiskPrediction> findPage(String riskBand, int size, long offset) {
         String sql = """
                 select
                     customer_id,
@@ -164,6 +164,7 @@ public class CustomerRiskPredictionRepository {
                     mild_stress_default_probability,
                     severe_stress_default_probability
                 from analytics.fact_customer_risk_prediction
+                where (cast(? as text) is null or macro_adjusted_risk_band = ?)
                 order by macro_adjusted_default_probability desc, customer_id
                 limit ?
                 offset ?
@@ -172,18 +173,26 @@ public class CustomerRiskPredictionRepository {
         return jdbcTemplate.query(
                 sql,
                 this::toCustomerRiskPrediction,
+                riskBand,
+                riskBand,
                 size,
                 offset
         );
     }
 
-    public long countAll() {
+    public long countAll(String riskBand) {
         String sql = """
                 select count(*)
                 from analytics.fact_customer_risk_prediction
+                where (cast(? as text) is null or macro_adjusted_risk_band = ?)
                 """;
 
-        Long count = jdbcTemplate.queryForObject(sql, Long.class);
+        Long count = jdbcTemplate.queryForObject(
+                sql,
+                Long.class,
+                riskBand,
+                riskBand
+        );
 
         return count == null ? 0 : count;
     }
