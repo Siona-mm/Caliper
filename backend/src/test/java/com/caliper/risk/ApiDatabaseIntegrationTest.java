@@ -79,6 +79,83 @@ class ApiDatabaseIntegrationTest {
     }
 
     @Test
+    void returnsPaginatedCustomers() throws Exception {
+        mockMvc.perform(
+                        get("/api/risk/customers")
+                                .param("page", "0")
+                                .param("size", "5")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.customers.length()").value(5))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(5))
+                .andExpect(jsonPath("$.totalCustomers").value(30000))
+                .andExpect(jsonPath("$.totalPages").value(6000))
+                .andExpect(jsonPath("$.customers[*].customerId").isNotEmpty());
+    }
+
+    @Test
+    void usesDefaultCustomerPagination() throws Exception {
+        mockMvc.perform(get("/api/risk/customers"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.customers.length()").value(25))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(25))
+                .andExpect(jsonPath("$.totalCustomers").value(30000))
+                .andExpect(jsonPath("$.totalPages").value(1200));
+    }
+
+    @Test
+    void normalizesNegativeCustomerPageToZero() throws Exception {
+        mockMvc.perform(
+                        get("/api/risk/customers")
+                                .param("page", "-1")
+                                .param("size", "5")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.customers.length()").value(5))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(5));
+    }
+
+    @Test
+    void normalizesZeroCustomerPageSizeToOne() throws Exception {
+        mockMvc.perform(
+                        get("/api/risk/customers")
+                                .param("page", "0")
+                                .param("size", "0")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.customers.length()").value(1))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(1))
+                .andExpect(jsonPath("$.totalPages").value(30000));
+    }
+
+    @Test
+    void capsCustomerPageSizeAtOneHundred() throws Exception {
+        mockMvc.perform(
+                        get("/api/risk/customers")
+                                .param("page", "0")
+                                .param("size", "101")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.customers.length()").value(100))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(100))
+                .andExpect(jsonPath("$.totalPages").value(300));
+    }
+
+    @Test
+    void rejectsNonNumericCustomerPage() throws Exception {
+        mockMvc.perform(
+                        get("/api/risk/customers")
+                                .param("page", "hello")
+                )
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void returnsNotFoundForUnknownCustomer() throws Exception {
         mockMvc.perform(get("/api/risk/customers/999999"))
                 .andExpect(status().isNotFound());

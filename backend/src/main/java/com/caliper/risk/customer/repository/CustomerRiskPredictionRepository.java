@@ -141,4 +141,50 @@ public class CustomerRiskPredictionRepository {
                 resultSet.getDouble("severe_stress_default_probability")
         );
     }
+
+    public List<CustomerRiskPrediction> findPage(int size, long offset) {
+        String sql = """
+                select
+                    customer_id,
+                    limit_bal,
+                    age,
+                    actual_default_next_month,
+                    base_default_probability,
+                    risk_band,
+                    decision_recommendation,
+                    macro_regime,
+                    macro_score,
+                    macro_multiplier,
+                    macro_adjusted_default_probability,
+                    macro_pd_change,
+                    macro_adjusted_risk_band,
+                    macro_adjusted_recommendation,
+                    baseline_default_probability,
+                    recovery_default_probability,
+                    mild_stress_default_probability,
+                    severe_stress_default_probability
+                from analytics.fact_customer_risk_prediction
+                order by macro_adjusted_default_probability desc, customer_id
+                limit ?
+                offset ?
+                """;
+
+        return jdbcTemplate.query(
+                sql,
+                this::toCustomerRiskPrediction,
+                size,
+                offset
+        );
+    }
+
+    public long countAll() {
+        String sql = """
+                select count(*)
+                from analytics.fact_customer_risk_prediction
+                """;
+
+        Long count = jdbcTemplate.queryForObject(sql, Long.class);
+
+        return count == null ? 0 : count;
+    }
 }
