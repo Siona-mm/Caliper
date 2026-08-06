@@ -4,5 +4,7 @@ import com.caliper.risk.dashboard.dto.DashboardOverviewResponse;
 
 public interface DashboardOverviewService {
 
-    DashboardOverviewResponse findDashboardOverview();
+    DashboardOverviewResponse findDashboardOverview(
+            String recommendation
+    );
 }
