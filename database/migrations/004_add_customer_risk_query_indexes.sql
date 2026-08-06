@@ -18,3 +18,8 @@ on analytics.fact_customer_risk_prediction (
     age asc,
     customer_id asc
 );
+
+create unique index if not exists idx_customer_risk_customer_id
+on analytics.fact_customer_risk_prediction (
+    customer_id
+);
