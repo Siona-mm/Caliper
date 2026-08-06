@@ -473,6 +473,66 @@ class ApiDatabaseIntegrationTest {
     }
 
     @Test
+    void returnsUnfilteredDashboardOverview() throws Exception {
+        mockMvc.perform(get("/api/dashboard/overview"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.overview.totalCustomers").value(30000))
+                .andExpect(jsonPath("$.macroScenarios.length()").value(5))
+                .andExpect(jsonPath("$.topRiskCustomers.length()").value(10));
+    }
+
+    @Test
+    void filtersDashboardScenariosAndWatchlistByRecommendation()
+            throws Exception {
+        MvcResult result = mockMvc.perform(
+                        get("/api/dashboard/overview")
+                                .param("recommendation", "approve")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.macroScenarios.length()").value(5))
+                .andExpect(jsonPath("$.topRiskCustomers.length()").value(10))
+                .andExpect(jsonPath(
+                        "$.topRiskCustomers[*].macroAdjustedRecommendation"
+                ).value(everyItem(is("Approve"))))
+                .andReturn();
+
+        String response = result.getResponse().getContentAsString();
+        List<Integer> approveCounts = JsonPath.read(
+                response,
+                "$.macroScenarios[*].approveCount"
+        );
+        List<Integer> reviewCounts = JsonPath.read(
+                response,
+                "$.macroScenarios[*].reviewCount"
+        );
+        List<Integer> rejectCounts = JsonPath.read(
+                response,
+                "$.macroScenarios[*].rejectCount"
+        );
+        int cohortSize = approveCounts.get(0)
+                + reviewCounts.get(0)
+                + rejectCounts.get(0);
+
+        for (int index = 0; index < approveCounts.size(); index++) {
+            assertEquals(
+                    cohortSize,
+                    approveCounts.get(index)
+                            + reviewCounts.get(index)
+                            + rejectCounts.get(index)
+            );
+        }
+    }
+
+    @Test
+    void rejectsUnknownDashboardRecommendation() throws Exception {
+        mockMvc.perform(
+                        get("/api/dashboard/overview")
+                                .param("recommendation", "Unknown")
+                )
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void normalizesZeroLimitToOne() throws Exception {
         mockMvc.perform(
                         get("/api/risk/customers/high-risk")
