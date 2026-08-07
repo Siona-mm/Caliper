@@ -17,6 +17,7 @@ public class DashboardOverviewResponse {
     private MacroSnapshotResponse macroSnapshot;
     private List<ScenarioSummaryResponse> macroScenarios;
     private List<CustomerRiskPredictionResponse> topRiskCustomers;
+    private DashboardFilterContextResponse filterContext;
 
     public DashboardOverviewResponse(
             RiskOverviewSummaryResponse overview,
@@ -24,7 +25,8 @@ public class DashboardOverviewResponse {
             List<RecommendationDistributionResponse> recommendationDistribution,
             MacroSnapshotResponse macroSnapshot,
             List<ScenarioSummaryResponse> macroScenarios,
-            List<CustomerRiskPredictionResponse> topRiskCustomers
+            List<CustomerRiskPredictionResponse> topRiskCustomers,
+            DashboardFilterContextResponse filterContext
     ) {
         this.overview = overview;
         this.riskDistribution = riskDistribution;
@@ -32,6 +34,7 @@ public class DashboardOverviewResponse {
         this.macroSnapshot = macroSnapshot;
         this.macroScenarios = macroScenarios;
         this.topRiskCustomers = topRiskCustomers;
+        this.filterContext = filterContext;
     }
 
     public RiskOverviewSummaryResponse getOverview() {
@@ -56,5 +59,9 @@ public class DashboardOverviewResponse {
 
     public List<CustomerRiskPredictionResponse> getTopRiskCustomers() {
         return topRiskCustomers;
+    }
+
+    public DashboardFilterContextResponse getFilterContext() {
+        return filterContext;
     }
 }

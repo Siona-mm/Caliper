@@ -3,11 +3,13 @@ package com.caliper.risk.dashboard.service.impl;
 import com.caliper.risk.customer.exception.InvalidCustomerFilterException;
 import com.caliper.risk.customer.model.CustomerRiskFilter;
 import com.caliper.risk.customer.service.CustomerRiskPredictionService;
+import com.caliper.risk.dashboard.dto.DashboardFilterContextResponse;
 import com.caliper.risk.dashboard.dto.DashboardOverviewResponse;
 import com.caliper.risk.dashboard.repository.DashboardOverviewRepository;
 import com.caliper.risk.dashboard.service.DashboardOverviewService;
 import com.caliper.risk.macro.mapper.ScenarioSummaryMapper;
 import com.caliper.risk.macro.service.MacroSnapshotService;
+import com.caliper.risk.portfolio.dto.RiskOverviewSummaryResponse;
 import com.caliper.risk.portfolio.service.RecommendationDistributionService;
 import com.caliper.risk.portfolio.service.RiskDistributionService;
 import com.caliper.risk.portfolio.service.RiskOverviewSummaryService;
@@ -50,9 +52,16 @@ public class DashboardOverviewServiceImpl implements DashboardOverviewService {
     ) {
         String normalizedRecommendation =
                 normalizeRecommendation(recommendation);
+        RiskOverviewSummaryResponse overview =
+                riskOverviewSummaryService.findOverviewSummary();
+        DashboardFilterContextResponse filterContext =
+                createFilterContext(
+                        normalizedRecommendation,
+                        overview
+                );
 
         return new DashboardOverviewResponse(
-                riskOverviewSummaryService.findOverviewSummary(),
+                overview,
                 riskDistributionService.findDistribution(),
                 recommendationDistributionService
                         .findRecommendationDistribution(),
@@ -68,7 +77,34 @@ public class DashboardOverviewServiceImpl implements DashboardOverviewService {
                         recommendationFilter(normalizedRecommendation),
                         "probability",
                         "desc"
-                ).getCustomers()
+                ).getCustomers(),
+                filterContext
+        );
+    }
+
+    private DashboardFilterContextResponse createFilterContext(
+            String recommendation,
+            RiskOverviewSummaryResponse overview
+    ) {
+        int selectedCustomers = overview.getTotalCustomers();
+
+        if (recommendation != null) {
+            selectedCustomers = switch (recommendation) {
+                case "Approve" -> overview.getApproveCount();
+                case "Review" -> overview.getReviewCount();
+                case "Reject" -> overview.getRejectCount();
+                default -> throw new IllegalStateException(
+                        "Unexpected normalized recommendation: "
+                        + recommendation
+                );
+            };
+        }
+
+        return new DashboardFilterContextResponse(
+                recommendation != null,
+                recommendation,
+                selectedCustomers,
+                overview.getTotalCustomers()
         );
     }
 
