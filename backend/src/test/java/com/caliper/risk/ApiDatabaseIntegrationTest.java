@@ -468,8 +468,39 @@ class ApiDatabaseIntegrationTest {
         mockMvc.perform(get("/api/risk/customers/1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.customerId").value(1))
+                .andExpect(jsonPath("$.limitBalance").isNumber())
+                .andExpect(jsonPath("$.age").isNumber())
+                .andExpect(jsonPath("$.baseDefaultProbability").isNumber())
                 .andExpect(jsonPath("$.macroAdjustedDefaultProbability").isNumber())
-                .andExpect(jsonPath("$.macroAdjustedRiskBand").isNotEmpty());
+                .andExpect(jsonPath("$.macroAdjustedRiskBand").isNotEmpty())
+                .andExpect(jsonPath("$.macroSnapshotDate").isNotEmpty())
+                .andExpect(jsonPath("$.macroRegime").isNotEmpty())
+                .andExpect(jsonPath("$.macroScore").isNumber())
+                .andExpect(jsonPath("$.macroMultiplier").isNumber())
+                .andExpect(jsonPath("$.scenarios.length()").value(4))
+                .andExpect(jsonPath("$.scenarios[*].scenario").value(
+                        containsInAnyOrder(
+                                "baseline",
+                                "recovery",
+                                "mild_stress",
+                                "severe_stress"
+                        )
+                ))
+                .andExpect(jsonPath(
+                        "$.scenarios[*].defaultProbability"
+                ).value(everyItem(allOf(
+                        greaterThanOrEqualTo(0.0),
+                        lessThanOrEqualTo(1.0)
+                ))))
+                .andExpect(jsonPath(
+                        "$.scenarios[*].pdChange"
+                ).isNotEmpty())
+                .andExpect(jsonPath(
+                        "$.scenarios[*].riskBand"
+                ).isNotEmpty())
+                .andExpect(jsonPath(
+                        "$.scenarios[*].recommendation"
+                ).isNotEmpty());
     }
 
     @Test
