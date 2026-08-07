@@ -1,5 +1,6 @@
 package com.caliper.risk.customer.controller;
 
+import com.caliper.risk.customer.dto.CustomerDetailResponse;
 import com.caliper.risk.customer.dto.CustomerRiskPageResponse;
 import com.caliper.risk.customer.dto.CustomerRiskPredictionResponse;
 import com.caliper.risk.customer.model.CustomerRiskFilter;
@@ -65,10 +66,12 @@ public class CustomerRiskPredictionController {
     }
 
     @GetMapping("/api/risk/customers/{customerId}")
-    public CustomerRiskPredictionResponse findByCustomerId(
+    public CustomerDetailResponse findByCustomerId(
             @PathVariable int customerId
     ) {
-        return customerRiskPredictionService.findByCustomerId(customerId);
+        return customerRiskPredictionService.findCustomerDetails(
+                customerId
+        );
     }
 
     @GetMapping("/api/risk/customers/by-risk-band")
