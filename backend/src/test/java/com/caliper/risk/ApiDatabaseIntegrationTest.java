@@ -478,7 +478,16 @@ class ApiDatabaseIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.overview.totalCustomers").value(30000))
                 .andExpect(jsonPath("$.macroScenarios.length()").value(5))
-                .andExpect(jsonPath("$.topRiskCustomers.length()").value(10));
+                .andExpect(jsonPath("$.topRiskCustomers.length()").value(10))
+                .andExpect(jsonPath(
+                        "$.filterContext.active"
+                ).value(false))
+                .andExpect(jsonPath(
+                        "$.filterContext.selectedCustomers"
+                ).value(30000))
+                .andExpect(jsonPath(
+                        "$.filterContext.totalCustomers"
+                ).value(30000));
     }
 
     @Test
@@ -564,6 +573,43 @@ class ApiDatabaseIntegrationTest {
                 .andExpect(jsonPath("$[*].macroAdjustedRiskBand").value(
                         everyItem(is("Critical"))
                 ));
+    }
+
+    @Test
+    void returnsActiveFilterContextForDashboardRecommendation()
+            throws Exception {
+        MvcResult result = mockMvc.perform(
+                        get("/api/dashboard/overview")
+                                .param("recommendation", "approve")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(
+                        "$.filterContext.active"
+                ).value(true))
+                .andExpect(jsonPath(
+                        "$.filterContext.recommendation"
+                ).value("Approve"))
+                .andExpect(jsonPath(
+                        "$.filterContext.selectedCustomers"
+                ).isNumber())
+                .andExpect(jsonPath(
+                        "$.filterContext.totalCustomers"
+                ).value(30000))
+                .andReturn();
+
+        String response = result.getResponse().getContentAsString();
+
+        int selectedCustomers = JsonPath.read(
+                response,
+                "$.filterContext.selectedCustomers"
+        );
+
+        int approveCount = JsonPath.read(
+                response,
+                "$.overview.approveCount"
+        );
+
+        assertEquals(approveCount, selectedCustomers);
     }
 
     private void assertNonDecreasing(List<Number> values) {
