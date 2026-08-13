@@ -112,7 +112,7 @@ Local services:
 |---|---|
 | Airflow | http://127.0.0.1:8080 |
 | MLflow | http://127.0.0.1:5000 |
-| Caliper PostgreSQL | `127.0.0.1:55432` |
+| Caliper PostgreSQL | `127.0.0.1:15432` |
 | Spring Boot API | http://127.0.0.1:8080 |
 
 Airflow and Spring Boot both default to port `8080`, so stop the Airflow API
@@ -215,7 +215,7 @@ backend directory:
 ```powershell
 cd backend
 
-$env:CALIPER_DB_URL="jdbc:postgresql://localhost:55432/caliper"
+$env:CALIPER_DB_URL="jdbc:postgresql://localhost:15432/caliper"
 $env:CALIPER_DB_USERNAME="caliper"
 $env:CALIPER_DB_PASSWORD="admin"
 
@@ -298,7 +298,7 @@ Password: admin
 ```
 
 Containers connect to the Caliper database at `database:5432`. Windows host
-tools connect at `localhost:55432`.
+tools connect at `localhost:15432`.
 
 PostgreSQL, Airflow, Redis, and MLflow data are stored in named Docker volumes.
 SQL initialization migrations run automatically only when the Caliper
