@@ -1,6 +1,7 @@
 package com.caliper.risk.customer.service.impl;
 
 import com.caliper.risk.customer.dto.CustomerDetailResponse;
+import com.caliper.risk.customer.dto.CustomerHistoryResponse;
 import com.caliper.risk.customer.dto.CustomerRiskPredictionResponse;
 import com.caliper.risk.customer.dto.CustomerRiskPageResponse;
 import com.caliper.risk.customer.exception.CustomerNotFoundException;
@@ -14,6 +15,7 @@ import com.caliper.risk.customer.model.CustomerRiskPrediction;
 import com.caliper.risk.customer.model.CustomerRiskSortDirection;
 import com.caliper.risk.customer.model.CustomerRiskSortField;
 import com.caliper.risk.customer.repository.CustomerDetailRepository;
+import com.caliper.risk.customer.repository.CustomerHistoryRepository;
 import com.caliper.risk.customer.repository.CustomerRiskPredictionRepository;
 import com.caliper.risk.customer.service.CustomerRiskPredictionService;
 import org.springframework.stereotype.Service;
@@ -28,17 +30,20 @@ public class CustomerRiskPredictionServiceImpl implements CustomerRiskPrediction
     private final CustomerRiskPredictionMapper customerRiskPredictionMapper;
     private final CustomerDetailRepository customerDetailRepository;
     private final CustomerDetailMapper customerDetailMapper;
+    private final CustomerHistoryRepository customerHistoryRepository;
 
     public CustomerRiskPredictionServiceImpl(
             CustomerRiskPredictionRepository customerRiskPredictionRepository,
             CustomerRiskPredictionMapper customerRiskPredictionMapper,
             CustomerDetailRepository customerDetailRepository,
-            CustomerDetailMapper customerDetailMapper
+            CustomerDetailMapper customerDetailMapper,
+            CustomerHistoryRepository customerHistoryRepository
     ) {
         this.customerRiskPredictionRepository = customerRiskPredictionRepository;
         this.customerRiskPredictionMapper = customerRiskPredictionMapper;
         this.customerDetailRepository = customerDetailRepository;
         this.customerDetailMapper = customerDetailMapper;
+        this.customerHistoryRepository = customerHistoryRepository;
     }
 
     @Override
@@ -121,6 +126,20 @@ public class CustomerRiskPredictionServiceImpl implements CustomerRiskPrediction
         }
 
         return customerDetailMapper.toResponse(detail);
+    }
+
+    @Override
+    public List<CustomerHistoryResponse> findHistoryByCustomerId(
+            int customerId
+    ) {
+        CustomerRiskPrediction prediction =
+                customerRiskPredictionRepository.findByCustomerId(customerId);
+
+        if (prediction == null) {
+            throw new CustomerNotFoundException(customerId);
+        }
+
+        return customerHistoryRepository.findHistoryByCustomerId(customerId);
     }
 
     private CustomerRiskSortField normalizeSortField(String sortBy) {
