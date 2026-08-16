@@ -1,6 +1,7 @@
 package com.caliper.risk.customer.controller;
 
 import com.caliper.risk.customer.dto.CustomerDetailResponse;
+import com.caliper.risk.customer.dto.CustomerHistoryResponse;
 import com.caliper.risk.customer.dto.CustomerRiskPageResponse;
 import com.caliper.risk.customer.dto.CustomerRiskPredictionResponse;
 import com.caliper.risk.customer.model.CustomerRiskFilter;
@@ -80,5 +81,14 @@ public class CustomerRiskPredictionController {
             @RequestParam(defaultValue = "25") int limit
     ) {
         return customerRiskPredictionService.findByRiskBand(riskBand, limit);
+    }
+
+    @GetMapping("/api/risk/customers/{customerId}/history")
+    public List<CustomerHistoryResponse> findHistoryByCustomerId(
+            @PathVariable int customerId
+    ) {
+        return customerRiskPredictionService.findHistoryByCustomerId(
+                customerId
+        );
     }
 }
