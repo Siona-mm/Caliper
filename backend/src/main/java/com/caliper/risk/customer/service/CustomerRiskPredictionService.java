@@ -1,6 +1,7 @@
 package com.caliper.risk.customer.service;
 
 import com.caliper.risk.customer.dto.CustomerDetailResponse;
+import com.caliper.risk.customer.dto.CustomerHistoryResponse;
 import com.caliper.risk.customer.dto.CustomerRiskPageResponse;
 import com.caliper.risk.customer.dto.CustomerRiskPredictionResponse;
 import com.caliper.risk.customer.model.CustomerRiskFilter;
@@ -24,4 +25,6 @@ public interface CustomerRiskPredictionService {
     );
 
     CustomerDetailResponse findCustomerDetails(int customerId);
+
+    List<CustomerHistoryResponse> findHistoryByCustomerId(int customerId);
 }
