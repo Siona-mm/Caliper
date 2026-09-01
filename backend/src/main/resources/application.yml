@@ -17,6 +17,11 @@ caliper:
     risk-predictions-path: ../ml_pipeline/data/exports/macro_adjusted_risk_predictions.csv
     model-metrics-path: ../ml_pipeline/data/processed/model_metrics.csv
     feature-importance-path: ../ml_pipeline/data/processed/feature_importance.csv
+  
+  security:
+    jwt:
+      secret: ${CALIPER_JWT_SECRET}
+      expiration-minutes: 15
 
 logging:
   level:
