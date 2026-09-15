@@ -2,6 +2,7 @@ package com.caliper.risk.auth.service.impl;
 
 import com.caliper.risk.auth.dto.LoginRequest;
 import com.caliper.risk.auth.dto.LoginResponse;
+import com.caliper.risk.auth.dto.ProfileResponse;
 import com.caliper.risk.auth.model.AppUser;
 import com.caliper.risk.auth.repository.AppUserRepository;
 import com.caliper.risk.auth.security.JwtService;
@@ -72,6 +73,13 @@ public class AuthServiceImpl implements AuthService {
                 user.getEmail(),
                 user.getRole()
         );
+    }
+
+    @Override
+    public ProfileResponse profile(String email) {
+        AppUser user = appUserRepository.findByEmail(email).orElseThrow(this::unauthorized);
+        if (!user.isActive()) throw unauthorized();
+        return new ProfileResponse(user.getEmail(), user.getRole(), true);
     }
 
     private ResponseStatusException unauthorized() {
