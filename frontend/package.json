@@ -1,0 +1,21 @@
+{
+  "name": "caliper-frontend",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node scripts/prepare-sites-build.mjs",
+    "preview": "vite preview",
+    "test:sites": "node --test tests/sites-worker.test.mjs tests/dashboard-service.test.mjs tests/customer-service.test.mjs tests/scenario-service.test.mjs tests/auth-service.test.mjs tests/monitoring-service.test.mjs tests/models-service.test.mjs tests/reports-service.test.mjs"
+  },
+  "dependencies": {
+    "@phosphor-icons/react": "2.1.10",
+    "@vitejs/plugin-react": "5.0.4",
+    "vite": "6.4.2",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "react-router-dom": "7.18.3"
+  },
+  "devDependencies": {}
+}
