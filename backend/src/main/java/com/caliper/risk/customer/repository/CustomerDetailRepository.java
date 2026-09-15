@@ -2,6 +2,7 @@ package com.caliper.risk.customer.repository;
 
 import com.caliper.risk.customer.model.CustomerDetail;
 import com.caliper.risk.customer.model.CustomerScenario;
+import com.caliper.risk.customer.dto.CustomerNavigationResponse;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -27,6 +28,8 @@ public class CustomerDetailRepository {
                     education,
                     marriage,
                     age,
+                    actual_default_next_month,
+                    predicted_default,
                     base_default_probability,
                     risk_band,
                     decision_recommendation,
@@ -63,6 +66,32 @@ public class CustomerDetailRepository {
         return details.isEmpty() ? null : details.get(0);
     }
 
+    public CustomerNavigationResponse findNavigation(int customerId) {
+        String sql = """
+                select
+                    (
+                        select max(customer_id)
+                        from analytics.fact_customer_risk_prediction
+                        where customer_id < ?
+                    ) as previous_customer_id,
+                    (
+                        select min(customer_id)
+                        from analytics.fact_customer_risk_prediction
+                        where customer_id > ?
+                    ) as next_customer_id
+                """;
+
+        return jdbcTemplate.queryForObject(
+                sql,
+                (resultSet, rowNumber) -> new CustomerNavigationResponse(
+                        (Integer) resultSet.getObject("previous_customer_id"),
+                        (Integer) resultSet.getObject("next_customer_id")
+                ),
+                customerId,
+                customerId
+        );
+    }
+
     private CustomerDetail toCustomerDetail(
             ResultSet resultSet,
             int rowNumber
@@ -74,6 +103,8 @@ public class CustomerDetailRepository {
                 resultSet.getInt("education"),
                 resultSet.getInt("marriage"),
                 resultSet.getInt("age"),
+                resultSet.getInt("actual_default_next_month"),
+                resultSet.getInt("predicted_default"),
                 resultSet.getDouble("base_default_probability"),
                 resultSet.getString("risk_band"),
                 resultSet.getString("decision_recommendation"),

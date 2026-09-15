@@ -11,6 +11,8 @@ public class CustomerDetail {
     private int education;
     private int marriage;
     private int age;
+    private int actualDefaultNextMonth;
+    private int predictedDefault;
 
     private double baseDefaultProbability;
     private String baseRiskBand;
@@ -35,6 +37,8 @@ public class CustomerDetail {
             int education,
             int marriage,
             int age,
+            int actualDefaultNextMonth,
+            int predictedDefault,
             double baseDefaultProbability,
             String baseRiskBand,
             String baseRecommendation,
@@ -54,6 +58,8 @@ public class CustomerDetail {
         this.education = education;
         this.marriage = marriage;
         this.age = age;
+        this.actualDefaultNextMonth = actualDefaultNextMonth;
+        this.predictedDefault = predictedDefault;
         this.baseDefaultProbability = baseDefaultProbability;
         this.baseRiskBand = baseRiskBand;
         this.baseRecommendation = baseRecommendation;
@@ -92,6 +98,14 @@ public class CustomerDetail {
 
     public int getAge() {
         return age;
+    }
+
+    public int getActualDefaultNextMonth() {
+        return actualDefaultNextMonth;
+    }
+
+    public int getPredictedDefault() {
+        return predictedDefault;
     }
 
     public double getBaseDefaultProbability() {
