@@ -4,6 +4,7 @@ import com.caliper.risk.macro.dto.ScenarioSummaryResponse;
 import com.caliper.risk.macro.service.ScenarioSummaryService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.core.Authentication;
 
 import java.util.List;
 
@@ -17,7 +18,7 @@ public class ScenarioSummaryController {
     }
 
     @GetMapping("/api/risk/macro/scenarios")
-    public List<ScenarioSummaryResponse> findAll() {
-        return scenarioSummaryService.findAll();
+    public List<ScenarioSummaryResponse> findAll(Authentication authentication) {
+        return scenarioSummaryService.findAll(authentication.getName());
     }
 }

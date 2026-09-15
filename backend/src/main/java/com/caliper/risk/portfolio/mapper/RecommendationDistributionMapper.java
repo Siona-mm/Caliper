@@ -10,7 +10,8 @@ public class RecommendationDistributionMapper {
     public RecommendationDistributionResponse toResponse(RecommendationDistribution distribution) {
         return new RecommendationDistributionResponse(
                 distribution.getRecommendation(),
-                distribution.getCustomerCount()
+                distribution.getCustomerCount(),
+                distribution.getPercentagePointDelta()
         );
     }
 }

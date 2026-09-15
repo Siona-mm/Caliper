@@ -76,7 +76,9 @@ services:
       retries: 10
     volumes:
       - caliper-postgres-data:/var/lib/postgresql
-      - ./database/migrations:/docker-entrypoint-initdb.d:ro
+      # Keep this parent mount writable so Docker can create the nested
+      # 007_seed_local_app_user.sql mount declared immediately below it.
+      - ./database/migrations:/docker-entrypoint-initdb.d
       - ./database/dev-seed/001_seed_local_app_user.sql:/docker-entrypoint-initdb.d/007_seed_local_app_user.sql:ro
 
   airflow-database:

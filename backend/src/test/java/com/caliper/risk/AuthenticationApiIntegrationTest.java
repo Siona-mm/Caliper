@@ -99,6 +99,24 @@ class AuthenticationApiIntegrationTest {
     }
 
     @Test
+    void returnsAuthenticatedProfileFromDatabase() throws Exception {
+        MvcResult loginResult = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"analyst@caliper.local","password":"CaliperLocal123!"}
+                                """))
+                .andExpect(status().isOk())
+                .andReturn();
+        String accessToken = JsonPath.read(loginResult.getResponse().getContentAsString(), "$.accessToken");
+
+        mockMvc.perform(get("/api/auth/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("analyst@caliper.local"))
+                .andExpect(jsonPath("$.role").value("ANALYST"))
+                .andExpect(jsonPath("$.active").value(true));
+    }
+
+    @Test
     void rejectsInvalidToken() throws Exception {
         mockMvc.perform(
                         get("/api/risk/macro/scenarios")

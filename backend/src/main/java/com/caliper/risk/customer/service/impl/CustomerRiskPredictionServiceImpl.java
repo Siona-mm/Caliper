@@ -2,6 +2,7 @@ package com.caliper.risk.customer.service.impl;
 
 import com.caliper.risk.customer.dto.CustomerDetailResponse;
 import com.caliper.risk.customer.dto.CustomerHistoryResponse;
+import com.caliper.risk.customer.dto.CustomerNavigationResponse;
 import com.caliper.risk.customer.dto.CustomerRiskPredictionResponse;
 import com.caliper.risk.customer.dto.CustomerRiskPageResponse;
 import com.caliper.risk.customer.exception.CustomerNotFoundException;
@@ -126,6 +127,15 @@ public class CustomerRiskPredictionServiceImpl implements CustomerRiskPrediction
         }
 
         return customerDetailMapper.toResponse(detail);
+    }
+
+    @Override
+    public CustomerNavigationResponse findCustomerNavigation(int customerId) {
+        if (customerRiskPredictionRepository.findByCustomerId(customerId) == null) {
+            throw new CustomerNotFoundException(customerId);
+        }
+
+        return customerDetailRepository.findNavigation(customerId);
     }
 
     @Override

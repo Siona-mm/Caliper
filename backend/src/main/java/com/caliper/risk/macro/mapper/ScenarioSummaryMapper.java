@@ -11,6 +11,10 @@ public class ScenarioSummaryMapper {
     public ScenarioSummaryResponse toResponse(ScenarioSummary summary) {
         return new ScenarioSummaryResponse(
                 summary.getScenario(),
+                summary.getScenarioName(),
+                summary.getScenarioType(),
+                summary.getMacroMultiplier(),
+                summary.getLastModifiedAt(),
                 summary.getAvgDefaultProbability(),
                 summary.getMinDefaultProbability(),
                 summary.getMaxDefaultProbability(),

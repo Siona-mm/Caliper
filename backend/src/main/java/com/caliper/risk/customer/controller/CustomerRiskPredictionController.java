@@ -2,6 +2,7 @@ package com.caliper.risk.customer.controller;
 
 import com.caliper.risk.customer.dto.CustomerDetailResponse;
 import com.caliper.risk.customer.dto.CustomerHistoryResponse;
+import com.caliper.risk.customer.dto.CustomerNavigationResponse;
 import com.caliper.risk.customer.dto.CustomerRiskPageResponse;
 import com.caliper.risk.customer.dto.CustomerRiskPredictionResponse;
 import com.caliper.risk.customer.model.CustomerRiskFilter;
@@ -71,6 +72,15 @@ public class CustomerRiskPredictionController {
             @PathVariable int customerId
     ) {
         return customerRiskPredictionService.findCustomerDetails(
+                customerId
+        );
+    }
+
+    @GetMapping("/api/risk/customers/{customerId}/navigation")
+    public CustomerNavigationResponse findCustomerNavigation(
+            @PathVariable int customerId
+    ) {
+        return customerRiskPredictionService.findCustomerNavigation(
                 customerId
         );
     }

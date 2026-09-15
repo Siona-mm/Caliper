@@ -16,6 +16,8 @@ public class CustomerDetailMapper {
                 detail.getEducation(),
                 detail.getMarriage(),
                 detail.getAge(),
+                detail.getActualDefaultNextMonth(),
+                detail.getPredictedDefault(),
                 detail.getBaseDefaultProbability(),
                 detail.getBaseRiskBand(),
                 detail.getBaseRecommendation(),

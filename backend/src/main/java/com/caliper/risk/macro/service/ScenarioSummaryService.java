@@ -6,5 +6,5 @@ import java.util.List;
 
 public interface ScenarioSummaryService {
 
-    List<ScenarioSummaryResponse> findAll();
+    List<ScenarioSummaryResponse> findAll(String ownerEmail);
 }
