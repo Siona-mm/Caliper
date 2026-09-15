@@ -16,6 +16,7 @@ import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
+import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.lessThanOrEqualTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -37,15 +38,15 @@ class ApiDatabaseIntegrationTest {
     private MockMvc mockMvc;
 
     @Test
-    void returnsFiveMacroScenarios() throws Exception {
+    void returnsFiveSystemDefaultMacroScenarios() throws Exception {
         mockMvc.perform(get("/api/risk/macro/scenarios"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(
                         MediaType.APPLICATION_JSON
                 ))
-                .andExpect(jsonPath("$.length()").value(5))
+                .andExpect(jsonPath("$.length()").value(greaterThanOrEqualTo(5)))
                 .andExpect(jsonPath("$[*].scenario").value(
-                        containsInAnyOrder(
+                        hasItems(
                                 "current_macro",
                                 "baseline",
                                 "recovery",
@@ -475,6 +476,8 @@ class ApiDatabaseIntegrationTest {
                 .andExpect(jsonPath("$.customerId").value(1))
                 .andExpect(jsonPath("$.limitBalance").isNumber())
                 .andExpect(jsonPath("$.age").isNumber())
+                .andExpect(jsonPath("$.actualDefaultNextMonth").isNumber())
+                .andExpect(jsonPath("$.predictedDefault").isNumber())
                 .andExpect(jsonPath("$.baseDefaultProbability").isNumber())
                 .andExpect(jsonPath("$.macroAdjustedDefaultProbability").isNumber())
                 .andExpect(jsonPath("$.macroAdjustedRiskBand").isNotEmpty())
@@ -509,6 +512,14 @@ class ApiDatabaseIntegrationTest {
     }
 
     @Test
+    void returnsActualAdjacentCustomerIds() throws Exception {
+        mockMvc.perform(get("/api/risk/customers/25054/navigation"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.previousCustomerId").value(25053))
+                .andExpect(jsonPath("$.nextCustomerId").value(25055));
+    }
+
+    @Test
     void returnsUnfilteredDashboardOverview() throws Exception {
         mockMvc.perform(get("/api/dashboard/overview"))
                 .andExpect(status().isOk())
@@ -523,7 +534,13 @@ class ApiDatabaseIntegrationTest {
                 ).value(30000))
                 .andExpect(jsonPath(
                         "$.filterContext.totalCustomers"
-                ).value(30000));
+                ).value(30000))
+                .andExpect(jsonPath(
+                        "$.recommendationDistribution.length()"
+                ).value(3))
+                .andExpect(jsonPath(
+                        "$.recommendationDistribution[*].percentagePointDelta"
+                ).doesNotExist());
     }
 
     @Test
