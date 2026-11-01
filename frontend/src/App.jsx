@@ -63,11 +63,25 @@ const pageNames = {
   "/settings": "Settings",
 };
 
+function Logo() {
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" style={{ flex: "none" }}>
+        <path d="M1 13A12 12 0 0 1 13 1V13Z" style={{ fill: "var(--accent)" }} />
+        <path d="M27 15A12 12 0 0 1 15 27V15Z" style={{ fill: "var(--accent)" }} />
+      </svg>
+      <span className="logo-name" style={{ color: "var(--text)", fontSize: 19, fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1 }}>
+        Caliper
+      </span>
+    </span>
+  );
+}
+
 function Sidebar() {
   return (
     <aside className="sidebar" aria-label="Primary navigation">
       <div className="brand">
-        <img src="/caliper-logo.png" alt="Caliper" />
+        <Logo />
       </div>
       <nav className="primary-nav">
         {navItems.map(({ label, to, icon: Icon, end }) => (
@@ -177,13 +191,20 @@ function portfolioPercent(count, total) {
   return total ? (count / total) * 100 : 0;
 }
 
-function KpiCard({ icon: Icon, tone, label, value, subtext }) {
+function SplitValue({ value }) {
+  const text = String(value);
+  const dot = text.indexOf(".");
+  if (dot === -1) return text;
+  return <>{text.slice(0, dot)}<span className="kpi-decimal">{text.slice(dot)}</span></>;
+}
+
+function KpiCard({ icon: Icon, tone, label, value, subtext, plain = false }) {
   return (
-    <article className="kpi-card">
-      <div className={`kpi-icon kpi-icon--${tone}`}><Icon size={25} weight="regular" aria-hidden="true" /></div>
+    <article className={`kpi-card${plain ? ` kpi-card--${tone}` : ""}`}>
+      {!plain && <div className={`kpi-icon kpi-icon--${tone}`}><Icon size={25} weight="regular" aria-hidden="true" /></div>}
       <div className="kpi-copy">
         <span className="kpi-label">{label}</span>
-        <strong className="kpi-value">{value}</strong>
+        <strong className="kpi-value"><SplitValue value={value} /></strong>
         <span className={`kpi-subtext kpi-subtext--${tone}`}>{subtext}</span>
       </div>
     </article>
@@ -281,6 +302,8 @@ function formatSnapshotDate(value) {
 
 function MacroPanel({ snapshot }) {
   const metrics = [
+    ["Macro Score", snapshot.macroScore.toFixed(2)],
+    ["Snapshot Date", formatSnapshotDate(snapshot.snapshotDate)],
     ["Macro Multiplier", `${snapshot.macroMultiplier.toFixed(2)}x`],
     ["Unemployment Rate (U3)", `${snapshot.unemploymentRate.toFixed(1)}%`],
     ["GDP Growth (YoY)", `${snapshot.gdpGrowthYoy.toFixed(2)}%`],
@@ -294,22 +317,8 @@ function MacroPanel({ snapshot }) {
       <div className="macro-heading">
         <div className="card-title-with-info">
           <h2 id="macro-title">Current Macro</h2>
+          <span className={`regime-pill regime-pill--${snapshot.macroRegime.toLowerCase()}`}>{snapshot.macroRegime}</span>
           <Info size={16} aria-label="Latest portfolio macroeconomic snapshot" />
-        </div>
-        <div className="macro-score">
-          <span>Macro Score</span>
-          <strong>{snapshot.macroScore.toFixed(2)}</strong>
-        </div>
-      </div>
-      <div className="macro-summary">
-        <div>
-          <span className="macro-label">Snapshot Date</span>
-          <strong>{formatSnapshotDate(snapshot.snapshotDate)}</strong>
-        </div>
-        <div>
-          <span className="macro-label">Macro Regime</span>
-          <strong className={`regime-pill regime-pill--${snapshot.macroRegime.toLowerCase()}`}>{snapshot.macroRegime}</strong>
-          {snapshot.macroRegime === "Favorable" && <p>Tailwinds present with low risk.</p>}
         </div>
       </div>
       <dl className="macro-metrics">
@@ -320,10 +329,6 @@ function MacroPanel({ snapshot }) {
           </div>
         ))}
       </dl>
-      <div className="macro-footer">
-        <span>Snapshot Date</span>
-        <strong>{formatSnapshotDate(snapshot.snapshotDate)}</strong>
-      </div>
     </section>
   );
 }
@@ -662,7 +667,11 @@ function PortfolioOverview() {
 
   return (
     <section className="page page--overview" aria-labelledby="page-title">
-      <h1 id="page-title" className="sr-only">Portfolio Overview</h1>
+      <header className="overview-page-heading">
+        <span className="overview-eyebrow">Portfolio intelligence</span>
+        <h1 id="page-title">Portfolio Overview</h1>
+        <p>Macro-adjusted credit risk, recommendation mix, and scenario movement.</p>
+      </header>
       {activeCohortFilter && (
         <div className="overview-filter-row">
           <span className="cohort-filter-chip">Filtered: {cohortLabel}<button type="button" onClick={() => setActiveCohortFilter(null)} aria-label={`Clear ${cohortLabel} filter`}><X size={13} weight="bold" aria-hidden="true" /></button></span>
@@ -672,7 +681,7 @@ function PortfolioOverview() {
         {dataState === "live" ? "Portfolio metrics loaded from the backend." : "Refreshing portfolio metrics from the backend."}
       </span>
       <div className="kpi-row" aria-label="Portfolio key metrics">
-        {metrics.map((metric) => <KpiCard {...metric} key={metric.label} />)}
+        {metrics.map((metric) => <KpiCard {...metric} plain key={metric.label} />)}
       </div>
       <div className="overview-grid">
         <DistributionCard activeFilter={activeCohortFilter} distribution={recommendationDistribution} onFilterChange={(selectedFilter) => setActiveCohortFilter((currentFilter) => nextCohortFilter(currentFilter, selectedFilter))} />
@@ -985,18 +994,18 @@ function MonitoringPage() {
 
   return <section className="page monitoring-page" aria-labelledby="monitoring-title">
     {header}
-    <div className="monitoring-kpis">
+    <div className="monitoring-kpis" aria-label="Open alert summary">
       <KpiCard icon={Warning} tone="critical" label="Critical" value={overview.summary.critical} subtext="Open alerts" />
       <KpiCard icon={Warning} tone="review" label="Warning" value={overview.summary.warning} subtext="Open alerts" />
       <KpiCard icon={Info} tone="info" label="Info" value={overview.summary.info} subtext="Open alerts" />
     </div>
     <section className="monitoring-feed" aria-labelledby="alert-feed-title">
-      <div className="monitoring-feed-heading"><div><h2 id="alert-feed-title">Alert feed</h2><p>Most recent operational signals first.</p></div><span>{overview.alerts.length} {overview.alerts.length === 1 ? "alert" : "alerts"}</span></div>
+      <div className="monitoring-feed-heading"><div><h2 id="alert-feed-title">Alert feed</h2><p>Open and acknowledged signals, most recent first.</p></div><span>{overview.alerts.length} {overview.alerts.length === 1 ? "alert" : "alerts"} shown</span></div>
       {error && <p className="monitoring-inline-error" role="alert">{error}</p>}
-      {overview.alerts.length === 0 ? <div className="dashboard-card monitoring-empty"><CheckSquare size={30} aria-hidden="true" /><strong>No alerts for this severity</strong><span>The backend has no open or acknowledged alerts matching this filter.</span></div> : overview.alerts.map((alert) => <article className="dashboard-card monitoring-alert" key={alert.alertId}>
-        <i className={`severity-dot severity-dot--${alert.severity}`} aria-hidden="true" />
-        <div className="monitoring-alert-copy"><div><span className={`alert-severity alert-severity--${alert.severity}`}>{alert.severity}</span><span className={`alert-status alert-status--${alert.status}`}>{alert.status}</span></div><h3>{alert.title}</h3><p>{alert.description}</p><small>{formatAlertTime(alert.detectedAt)} · {alert.sourceType.replaceAll("_", " ")}</small></div>
-        {alert.status === "open" ? <button type="button" className="secondary-button acknowledge-button" disabled={pendingAlert === alert.alertId} onClick={() => acknowledge(alert.alertId)}><CheckSquare size={17} aria-hidden="true" />{pendingAlert === alert.alertId ? "Acknowledging…" : "Acknowledge"}</button> : <span className="acknowledged-by">Acknowledged{alert.acknowledgedBy ? ` by ${alert.acknowledgedBy}` : ""}</span>}
+      {overview.alerts.length === 0 ? <div className="dashboard-card monitoring-empty"><CheckSquare size={30} aria-hidden="true" /><strong>No alerts for this severity</strong><span>The backend has no open or acknowledged alerts matching this filter.</span></div> : overview.alerts.map((alert) => <article className={`dashboard-card monitoring-alert monitoring-alert--${alert.severity}`} key={alert.alertId}>
+        <i className="monitoring-alert-rail" aria-hidden="true" />
+        <div className="monitoring-alert-copy"><div><span className={`alert-severity alert-severity--${alert.severity}`}>{alert.severity}</span><span className={`alert-status alert-status--${alert.status}`}>{alert.status}</span></div><h3>{alert.title}</h3><p>{alert.description}</p><div className="monitoring-alert-footer"><small>{formatAlertTime(alert.detectedAt)} · {alert.sourceType.replaceAll("_", " ")}</small>{alert.status !== "open" && <span className="acknowledged-by"><CheckSquare size={14} aria-hidden="true" />Acknowledged{alert.acknowledgedBy ? ` by ${alert.acknowledgedBy}` : ""}</span>}</div></div>
+        {alert.status === "open" && <button type="button" className="secondary-button acknowledge-button" disabled={pendingAlert === alert.alertId} onClick={() => acknowledge(alert.alertId)}><CheckSquare size={17} aria-hidden="true" />{pendingAlert === alert.alertId ? "Acknowledging…" : "Acknowledge"}</button>}
       </article>)}
     </section>
   </section>;
@@ -1146,7 +1155,7 @@ function LoginPage({ onAuthenticated }) {
   return (
     <main className="login-page">
       <section className="login-card" aria-labelledby="login-title">
-        <img src="/caliper-logo.png" alt="Caliper" />
+        <Logo />
         <div><h1 id="login-title">Sign in to Caliper</h1><p>Dashboard values are loaded only from the authenticated backend.</p></div>
         <form onSubmit={submit}>
           <label>Email<input type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required /></label>
