@@ -5,12 +5,6 @@ model, adjusts the predicted probabilities using current macroeconomic
 conditions and stress scenarios, loads the results into PostgreSQL, and serves
 them through a Spring Boot API and a React dashboard.
 
-## Some Pages
-<img width="1900" height="868" alt="image" src="https://github.com/user-attachments/assets/ebfc2fb6-ff95-4215-8d1a-74ede4c3f053" />
-<img width="1900" height="867" alt="image" src="https://github.com/user-attachments/assets/9aad4dd9-7923-4ced-84dc-afc0b6bc78ae" />
-<img width="1917" height="868" alt="image" src="https://github.com/user-attachments/assets/a9c84b55-69f0-440f-8e3b-dfba6f86a418" />
-
-
 ## Why I built this
 
 I built Caliper to learn data engineering, and Apache Airflow in particular.
@@ -89,6 +83,11 @@ ml_pipeline/    Python ingestion, training, scoring, validation, and loading
 mlflow/         MLflow tracking-server image
 compose.yaml    Local development infrastructure
 ```
+
+## Some Pages
+<img width="1900" height="868" alt="image" src="https://github.com/user-attachments/assets/ebfc2fb6-ff95-4215-8d1a-74ede4c3f053" />
+<img width="1900" height="867" alt="image" src="https://github.com/user-attachments/assets/9aad4dd9-7923-4ced-84dc-afc0b6bc78ae" />
+<img width="1917" height="868" alt="image" src="https://github.com/user-attachments/assets/a9c84b55-69f0-440f-8e3b-dfba6f86a418" />
 
 ## Prerequisites
 
