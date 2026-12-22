@@ -39,20 +39,8 @@ effort went into the pipeline around it.
 
 ## Architecture
 
-```text
-UCI credit data ---> model training ---> MLflow tracking and registry
-                           |
-                           v
-                 base customer risk scores
-                           |
-FRED macro data ---> macro adjustment and scenarios
-                           |
-                           v
-               validation and PostgreSQL loading
-                           |
-                           v
-              Spring Boot API ---> React dashboard
-```
+<img width="1575" height="370" alt="Caliper drawio" src="https://github.com/user-attachments/assets/7b2dcef3-f43e-4463-931a-37662b204bea" />
+
 
 Airflow orchestrates the Python pipeline. Redis is the Celery message broker.
 Airflow, MLflow, and Caliper each use their own PostgreSQL database.
